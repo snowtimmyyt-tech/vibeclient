@@ -61,7 +61,7 @@ public final class VibeClient implements ClientModInitializer {
             m.push();
             m.translate(c.x * ctx.getScaledWindowWidth(), c.y * ctx.getScaledWindowHeight(), 0);
             m.scale((float) c.scale, (float) c.scale, 1);
-            ctx.drawTextWithShadow(mc.textRenderer, w.text(mc), 0, 0, c.color);
+            ctx.drawTextWithShadow(mc.textRenderer, w.text().apply(mc), 0, 0, c.color);
             m.pop();
         }
     }
