@@ -8,7 +8,7 @@ RequestExecutionLevel user
 InstallDir "$APPDATA\.vibeclient"
 
 !define MUI_WELCOMEPAGE_TEXT "This adds VIBECLIENT (Minecraft 1.21.1) to your Minecraft Launcher.$\r$\n$\r$\nClose the Minecraft Launcher before continuing."
-!define MUI_FINISHPAGE_TEXT "Done. Open the Minecraft Launcher, pick VIBECLIENT next to the Play button, and press Play."
+!define MUI_FINISHPAGE_TEXT "Done. Open VIBECLIENT from your desktop and press Play."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -24,6 +24,10 @@ Section
   SetOutPath "$INSTDIR\mods"
   Delete "$INSTDIR\mods\vibeclient-*.jar"
   File "payload\mods\*.jar"
+  SetOutPath "$INSTDIR"
+  File "payload\vibeclient-launcher.exe"
+  CreateShortcut "$DESKTOP\VIBECLIENT.lnk" "$INSTDIR\vibeclient-launcher.exe"
+  CreateShortcut "$SMPROGRAMS\VIBECLIENT.lnk" "$INSTDIR\vibeclient-launcher.exe"
   SetOutPath "$APPDATA\.minecraft\versions\${VID}"
   File "payload\${VID}.json"
   InitPluginsDir
@@ -44,5 +48,8 @@ Section "Uninstall"
   ; Leaves worlds, screenshots and settings in place.
   Delete "$INSTDIR\mods\vibeclient-*.jar"
   Delete "$INSTDIR\Uninstall.exe"
+  Delete "$INSTDIR\vibeclient-launcher.exe"
+  Delete "$DESKTOP\VIBECLIENT.lnk"
+  Delete "$SMPROGRAMS\VIBECLIENT.lnk"
   DeleteRegKey HKCU "${UNKEY}"
 SectionEnd

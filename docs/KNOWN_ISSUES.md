@@ -1,7 +1,6 @@
-# Known issues (0.1.0)
-- The mod compiles in CI but has not been tested in game.
-- FPS is the only widget. No in-game settings screen yet; edit `config/vibeclient/features.json` and restart.
-- HUD on/off via Right Shift is not saved between sessions.
-- The installer is tested in CI on Windows against a sample launcher profile, not yet against a real Minecraft Launcher.
-- The .exe is unsigned, so Windows SmartScreen will warn on first run.
+# Known issues (0.2.0)
+- The mod compiles in CI but the mod menu has not been tested in game by CI.
+- The launcher app's Play button opens the official Minecraft Launcher; launching the game directly needs Microsoft auth (Phase 8). CI checks that the app starts, not that Play finds a real Minecraft Launcher.
+- HUD positions can only be changed in config/vibeclient/features.json until HUD Studio exists.
+- The .exe is unsigned, so Windows SmartScreen warns on first run.
 - Players need Minecraft Java Edition and the official launcher, opened at least once.

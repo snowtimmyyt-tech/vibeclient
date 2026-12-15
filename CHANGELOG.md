@@ -1,4 +1,5 @@
-# 0.1.0
-- Feature registry with unique-id validation
-- JSON config manager: validation, backups, corrupt-file recovery
-- FPS widget and Right Shift HUD toggle (untested in game)
+# 0.2.0
+- In-game mod menu on Right Shift with saved toggles
+- Coordinates, clock and memory mods
+- Launcher app with desktop shortcut
+ Right Shift HUD toggle (untested in game)

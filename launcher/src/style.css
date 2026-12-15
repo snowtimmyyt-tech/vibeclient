@@ -1,0 +1,19 @@
+* { box-sizing: border-box; margin: 0 }
+body { font-family: "Segoe UI Variable", "Segoe UI", system-ui; color: #f5f3ff; user-select: none; overflow: hidden;
+  background: radial-gradient(circle at 15% 10%, #4c1d95 0, transparent 55%), radial-gradient(circle at 90% 95%, #a21caf 0, transparent 50%), #08050f }
+main { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 22px }
+.card { width: 440px; padding: 38px 40px 24px; text-align: center; border-radius: 24px; background: #ffffff0b;
+  border: 1px solid #ffffff1c; backdrop-filter: blur(20px); box-shadow: 0 20px 70px #0009 }
+h1 { font-size: 42px; letter-spacing: 6px; font-weight: 800 }
+h1 span { color: #d946ef }
+.tag { margin-top: 6px; font-size: 11px; letter-spacing: 5px; color: #a78bfa }
+button { cursor: pointer; font: inherit; color: inherit; border: 1px solid #ffffff1c; transition: transform .15s, box-shadow .2s, background .2s }
+.play { margin-top: 34px; width: 100%; padding: 16px; border: 0; border-radius: 14px; font-size: 19px; font-weight: 700; letter-spacing: 6px;
+  background: linear-gradient(100deg, #7c3aed, #d946ef); box-shadow: 0 8px 30px #a21caf66 }
+.play:hover { transform: translateY(-2px); box-shadow: 0 12px 42px #d946ef88 }
+.ver { margin-top: 12px; font-size: 12px; color: #c4b5fd99 }
+.row { display: flex; gap: 10px; margin-top: 26px }
+.row button { flex: 1; padding: 10px; border-radius: 11px; background: #ffffff08; font-size: 13px }
+.row button:hover { background: #ffffff16 }
+.status { min-height: 34px; padding-top: 14px; font-size: 12px; color: #e9d5ff }
+footer { font-size: 11px; color: #ffffff55 }
