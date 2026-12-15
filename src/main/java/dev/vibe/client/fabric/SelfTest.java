@@ -87,7 +87,18 @@ final class SelfTest {
             cfg("visual.crosshair").enabled = true;
         });
         steps.add(() -> shot(mc, "01-all-hud-modules"));
-        steps.add(() -> { Zoom.set(4); check(Zoom.apply(70) == 17.5, "zoom divides fov"); Zoom.set(1); });
+        steps.add(() -> {
+            try {
+                var fov = mc.gameRenderer.getClass().getDeclaredMethod("getFov", net.minecraft.client.render.Camera.class, float.class, boolean.class);
+                fov.setAccessible(true);
+                Zoom.set(1);
+                double normal = (double) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true);
+                Zoom.set(4);
+                double zoomed = (double) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true);
+                Zoom.set(1);
+                check(Math.abs(zoomed - normal / 4) < 0.01, "zoom changes the real camera fov: " + normal + " -> " + zoomed);
+            } catch (Exception e) { check(false, "zoom: " + e); }
+        });
         steps.add(() -> {
             int before = vc.mentionAlerts;
             cfg("chat.mention").enabled = true;
