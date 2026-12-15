@@ -26,3 +26,43 @@ jobs:
         with:
           name: VIBECLIENT-Setup
           path: installer/VIBECLIENT-Setup.exe
+  verify:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: VIBECLIENT-Setup }
+      - name: Run installer on Windows
+        shell: powershell
+        run: |
+          $mc = "$env:APPDATA\.minecraft"
+          New-Item -ItemType Directory -Force $mc | Out-Null
+          '{"profiles":{"mine":{"name":"existing","type":"custom","lastVersionId":"1.20.1"}},"version":3}' | Set-Content "$mc\launcher_profiles.json"
+          $p = Start-Process .\VIBECLIENT-Setup.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'installer hung' }
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $j = Get-Content "$mc\launcher_profiles.json" -Raw | ConvertFrom-Json
+          if ($j.profiles.vibeclient.lastVersionId -ne 'fabric-loader-0.16.14-1.21.1') { throw 'profile not added' }
+          if ($j.profiles.mine.name -ne 'existing') { throw 'existing profile was damaged' }
+          foreach ($f in "$env:APPDATA\.vibeclient\mods\vibeclient-0.1.0.jar", "$env:APPDATA\.vibeclient\mods\fabric-api.jar", "$mc\versions\fabric-loader-0.16.14-1.21.1\fabric-loader-0.16.14-1.21.1.json") {
+            if (-not (Test-Path $f)) { throw "missing $f" }
+          }
+          'Installer works'
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: VIBECLIENT-Setup }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          if gh release view v0.1.0 -R "$R" >/dev/null 2>&1; then
+            gh release upload v0.1.0 VIBECLIENT-Setup.exe --clobber -R "$R"
+          else
+            gh release create v0.1.0 VIBECLIENT-Setup.exe -R "$R" --target "$GITHUB_SHA" --title "VIBECLIENT 0.1.0" --notes "Early test build for Minecraft Java 1.21.1. FPS counter only (Right Shift toggles it). Close the Minecraft Launcher, run the installer, then pick VIBECLIENT in the launcher."
+          fi
