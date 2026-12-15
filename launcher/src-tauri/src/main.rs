@@ -1,4 +1,6 @@
 #![windows_subsystem = "windows"]
+mod mods;
+use serde_json::Value;
 use std::{env, fs, path::PathBuf, process::Command};
 
 fn appdata() -> Result<PathBuf, String> {
@@ -36,9 +38,26 @@ fn play() -> Result<(), String> {
     ok.map(|_| ()).map_err(|e| format!("Couldn't open the Minecraft Launcher: {e}"))
 }
 
+fn mods_dir() -> Result<PathBuf, String> { Ok(appdata()?.join(".vibeclient").join("mods")) }
+
+#[tauri::command(async)]
+fn list_mods() -> Result<Vec<Value>, String> { mods::list(&mods_dir()?) }
+
+#[tauri::command(async)]
+fn toggle_mod(name: String, enabled: bool) -> Result<(), String> { mods::set_enabled(&mods_dir()?, &name, enabled) }
+
+#[tauri::command(async)]
+fn remove_mod(name: String) -> Result<(), String> { mods::remove(&mods_dir()?, &name) }
+
+#[tauri::command(async)]
+fn search_mods(query: String) -> Result<Value, String> { mods::search(&query) }
+
+#[tauri::command(async)]
+fn install_mod(project: String) -> Result<Vec<String>, String> { mods::install(&mods_dir()?, &project) }
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![play, open_mods, open_logs])
+        .invoke_handler(tauri::generate_handler![play, open_mods, open_logs, list_mods, toggle_mod, remove_mod, search_mods, install_mod])
         .run(tauri::generate_context!())
         .expect("failed to start VIBECLIENT");
 }

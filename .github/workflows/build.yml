@@ -11,6 +11,9 @@ jobs:
         run: |
           npm ci
           npx tauri build --no-bundle
+      - name: Test mod manager (includes a real Modrinth install)
+        working-directory: launcher/src-tauri
+        run: cargo test --release
       - uses: actions/upload-artifact@v4
         with:
           name: launcher
