@@ -137,6 +137,15 @@ final class SelfTest {
         steps.add(() -> { menu.selected = vc.find("visual.zoom"); });
         steps.add(() -> shot(mc, "03-settings-zoom"));
         steps.add(() -> { click("factor+"); check(vc.find("visual.zoom").option(cfg("visual.zoom"), "factor") == 5, "option stepper changes value"); });
+        steps.add(() -> {
+            FeatureConfig t = cfg("custom.theme");
+            t.options.put("theme", 3.0);
+            check(menu.accent() == 0xFF10B981, "theme changes the menu color");
+            t.enabled = false;
+            check(menu.accent() == 0xFF8B5CF6, "disabled theme falls back to the default color");
+            t.enabled = true;
+            t.options.clear();
+        });
         steps.add(() -> { menu.selected = vc.find("hud.fps"); });
         steps.add(() -> {
             click("bind");

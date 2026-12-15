@@ -41,9 +41,9 @@ public final class ModMenuScreen extends Screen {
         for (Module.Category c : Module.Category.values()) tabs.add(c.label);
     }
 
-    private int accent() {
+    int accent() {
         for (Module m : modules.all())
-            if (m.id().equals("custom.theme")) return THEMES[(int) m.option(config.get(m), "theme")];
+            if (m.id().equals("custom.theme") && config.get(m).enabled) return THEMES[(int) m.option(config.get(m), "theme")];
         return THEMES[0];
     }
 

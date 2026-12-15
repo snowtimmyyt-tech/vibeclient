@@ -1,6 +1,8 @@
-# Known issues (0.2.0)
-- The mod compiles in CI but the mod menu has not been tested in game by CI.
-- The launcher app's Play button opens the official Minecraft Launcher; launching the game directly needs Microsoft auth (Phase 8). CI checks that the app starts, not that Play finds a real Minecraft Launcher.
-- HUD positions can only be changed in config/vibeclient/features.json until HUD Studio exists.
+# Known issues (2.0.0)
+- In-game tests run in singleplayer on Linux. Ping, player count and mention alerts have not been tested on a real multiplayer server, and CPS has not been tested with a real mouse.
+- HUD modules are positioned with X/Y steppers; drag-and-drop comes with HUD Studio Pro.
+- The launcher app's Play button opens the official Minecraft Launcher; direct launch needs Microsoft auth.
 - The .exe is unsigned, so Windows SmartScreen warns on first run.
-- Players need Minecraft Java Edition and the official launcher, opened at least once.
+
+# Not started
+HUD Studio Pro, Cinematic, Cosmetic Studio, Performance Lab, Pack Studio, Live Dashboard, World Menu, Cloud Profiles (needs a backend), Server Hub, Achievements.

@@ -1,3 +1,8 @@
+# 2.0.0
+- Integrated module system: 22 modules in 6 categories
+- New module browser: search, categories, favorites, recents, per-module settings, keybinds, menu themes
+- New modules: zoom, crosshair dot, player count, mention alert, unread counter, watermark
+- Automated in-game test that runs Minecraft 1.21.1 in CI
 # 0.4.0
 - New mod menu with categories, cards and switches
 - 11 new mods: CPS, keystrokes, ping, armor, potions, direction, server, biome, day counter, tool durability, speed
