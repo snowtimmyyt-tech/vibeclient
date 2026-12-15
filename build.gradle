@@ -20,3 +20,11 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+loom {
+    runs {
+        client {
+            if (project.hasProperty('selftest')) vmArg '-Dvibeclient.selftest=true'
+        }
+    }
+}
