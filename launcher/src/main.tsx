@@ -69,8 +69,8 @@ function Mods() {
             <div className="info"><b className={m.enabled ? '' : 'dim'}>{m.name.replace(/\.jar$/, '')}</b></div>
             {m.locked ? <small>Required</small> : <>
               <button className="small" disabled={!!busy} onClick={() => confirm === m.name
-                ? act(m.name, async () => { await invoke('remove_mod', { name: m.name }); return 'Removed. A copy is in .vibeclient\\removed-mods'; })
-                : setConfirm(m.name)}>{confirm === m.name ? 'Sure?' : 'Remove'}</button>
+                ? act(m.name, async () => { await invoke('remove_mod', { name: m.name }); return 'Uninstalled. A copy is in .vibeclient\\removed-mods'; })
+                : setConfirm(m.name)}>{confirm === m.name ? 'Sure?' : 'Uninstall'}</button>
               <button className={'switch' + (m.enabled ? ' on' : '')} disabled={!!busy} aria-label="Toggle mod"
                 onClick={() => act(m.name, async () => { await invoke('toggle_mod', { name: m.name, enabled: !m.enabled }); return 'Saved. Restart Minecraft to apply.'; })}><i /></button>
             </>}
