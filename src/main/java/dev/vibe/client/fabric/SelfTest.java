@@ -147,6 +147,65 @@ final class SelfTest {
             cfg("visual.killfx").enabled = false;
         });
         steps.add(() -> {
+            long widgets = vc.modules.all().stream().filter(m -> m.text() != null).count();
+            check(widgets >= 30, "30+ HUD widgets: " + widgets);
+            check(new java.util.HashSet<>(Styles.names()).size() == 50, "50 visual styles");
+            check(new java.util.HashSet<>(Fx.cosmetics()).size() == 40, "40 cosmetics");
+            check(new java.util.HashSet<>(Fx.KILLS).size() == 20, "20 kill effects");
+            check(new java.util.HashSet<>(Sky.NAMES).size() == 20, "20 animated skies");
+            int ok = 0;
+            for (int i = 0; i < 20; i++) if (Fx.kill(mc, mc.player, i) > 0) ok++;
+            check(ok == 20, "all 20 kill effects spawn");
+            ok = 0;
+            for (int i = 0; i < 40; i++) if (Fx.cosmetic(mc, mc.player, i, 7) > 0) ok++;
+            check(ok == 40, "all 40 cosmetics spawn");
+            ok = 0;
+            for (int i = 0; i < 10; i++) if (Fx.aura(mc, mc.player, i, 3, 1) == 3) ok++;
+            check(ok == 10, "all 10 auras spawn");
+            ok = 0;
+            for (int i = 0; i < 20; i++) if (Sky.particles(mc, i) > 0 && Sky.color(i, 1000) != Sky.color(i, 4700)) ok++;
+            check(ok == 20, "all 20 skies animate");
+            cfg("visual.sky").enabled = true;
+            cfg("custom.style").enabled = true;
+            cfg("custom.style").options.put("style", 27.0);
+            Sky.hookCalls = 0;
+        });
+        steps.add(() -> {
+            if (Boolean.parseBoolean(System.getProperty("vibeclient.skyhook", "true")))
+                check(Sky.hookCalls > 0, "sky color hook runs in the real renderer: " + Sky.hookCalls);
+            check(Sky.active == 0, "sky module drives the active sky");
+        });
+        steps.add(() -> {
+            try {
+                cfg("hud.fps").scale = 2;
+                vc.config.switchTo("PvP");
+                cfg("hud.fps").scale = 3;
+                vc.config.switchTo("Default");
+                check(cfg("hud.fps").scale == 2, "profiles keep settings separate (Default)");
+                vc.config.switchTo("PvP");
+                check(cfg("hud.fps").scale == 3, "profiles keep settings separate (PvP)");
+                vc.config.switchTo("Default");
+                cfg("hud.fps").scale = 1;
+            } catch (Exception e) { check(false, "profiles: " + e); }
+            mc.setScreen(new HudStudioScreen(vc.modules, vc.config));
+        });
+        steps.add(() -> shot(mc, "02b-hud-studio"));
+        steps.add(() -> {
+            HudStudioScreen s = (HudStudioScreen) mc.currentScreen;
+            Module fps = vc.find("hud.fps");
+            cfg("hud.fps").enabled = true;
+            int px = (int) (cfg("hud.fps").x * s.width) + 2, py = (int) (cfg("hud.fps").y * s.height) + 2;
+            check(s.mouseClicked(px, py, 0) && s.selected != null, "HUD Studio picks up an element");
+            s.moveTo(fps, s.width / 2.0, s.height / 2.0);
+            check(Math.abs(cfg("hud.fps").x - 0.5) < 0.02 && Math.abs(cfg("hud.fps").y - 0.5) < 0.02, "HUD Studio moves an element");
+            s.selected = fps;
+            s.mouseClicked(s.width / 2.0 - 124 + 63 + 5, s.height - 20, 0);
+            check(cfg("hud.fps").scale == 1.25, "HUD Studio resizes an element");
+            cfg("hud.fps").scale = 1; cfg("hud.fps").x = 0.01; cfg("hud.fps").y = 0.01;
+            cfg("visual.sky").enabled = false;
+            cfg("custom.style").enabled = false;
+        });
+        steps.add(() -> {
             for (Module m : vc.modules.all()) if (m.text() != null) vc.config.get(m).enabled = false;
             menu = new ModMenuScreen(vc.modules, vc.config);
             mc.setScreen(menu);

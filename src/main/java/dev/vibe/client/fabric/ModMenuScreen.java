@@ -92,6 +92,8 @@ public final class ModMenuScreen extends Screen {
             ctx.fill(sx, sy, sx + size, sy + size, withAlpha(i % 2 == 0 ? accent : hot, alpha));
         }
 
+        aura(ctx, x, y, now, accent, hot, open);
+
         // outer glow, then a border whose colors breathe between accent and magenta
         for (int i = 6; i >= 1; i--)
             round(ctx, x - i, y - i, W + 2 * i, H + 2 * i, 7 + i, withAlpha(accent, 7 + (6 - i) * 3));
@@ -102,18 +104,18 @@ public final class ModMenuScreen extends Screen {
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.3", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v2.5", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
-            int ty = y + 35 + i * 20;
+            int ty = y + 33 + i * 17;
             boolean on = search.isEmpty() && selected == null && t.equals(tab);
             if (on) {
-                round(ctx, x + 7, ty, SIDE - 12, 17, 4, withAlpha(accent, 0x55));
+                round(ctx, x + 7, ty, SIDE - 12, 16, 4, withAlpha(accent, 0x55));
                 round(ctx, x + 7, ty + 3, 3, 11, 1, hot);
-            } else if (inside(mx, my, x + 7, ty, SIDE - 12, 17)) round(ctx, x + 7, ty, SIDE - 12, 17, 4, 0x16FFFFFF);
-            ctx.drawTextWithShadow(textRenderer, t, x + 15, ty + 5, on ? 0xFFFFFFFF : 0xFFAFA0C4);
-            hits.add(new Hit("tab:" + t, x + 7, ty, SIDE - 12, 17, () -> {
+            } else if (inside(mx, my, x + 7, ty, SIDE - 12, 16)) round(ctx, x + 7, ty, SIDE - 12, 16, 4, 0x16FFFFFF);
+            ctx.drawTextWithShadow(textRenderer, t, x + 15, ty + 4, on ? 0xFFFFFFFF : 0xFFAFA0C4);
+            hits.add(new Hit("tab:" + t, x + 7, ty, SIDE - 12, 16, () -> {
                 tab = t; search = ""; selected = null; scroll = 0; binding = false; notice = "";
             }));
         }
@@ -121,6 +123,23 @@ public final class ModMenuScreen extends Screen {
         int px = x + SIDE + 6, pw = W - SIDE - 14;
         if (selected == null) renderList(ctx, mx, my, px, y, pw, accent, hot);
         else renderSettings(ctx, px, y, pw, accent, selected);
+    }
+
+    private void aura(DrawContext ctx, int x, int y, long now, int accent, int hot, float open) {
+        int strength = 6, speed = 2;
+        for (Module m : modules.all())
+            if (m.id().equals("custom.theme")) {
+                FeatureConfig c = config.get(m);
+                strength = c.enabled ? (int) m.option(c, "aura") : 0;
+                speed = (int) m.option(c, "speed");
+            }
+        for (int blob = 0; blob < 6 && strength > 0; blob++) {
+            double a = now * speed / 4200.0 + blob * Math.PI / 3;
+            int bx = (int) (x + W / 2 + Math.cos(a) * W * 0.55), by = (int) (y + H / 2 + Math.sin(a) * H * 0.62);
+            int color = blob % 2 == 0 ? accent : hot;
+            for (int r = 74; r > 6; r -= 9)
+                round(ctx, bx - r, by - r, r * 2, r * 2, r, withAlpha(color, (int) (strength * 1.25 * open)));
+        }
     }
 
     private void wordmark(DrawContext ctx, int tx, int ty, long now, int accent, int hot) {
@@ -153,6 +172,25 @@ public final class ModMenuScreen extends Screen {
             case "visual.crosshair" -> Items.TARGET;
             case "visual.blood" -> Items.RED_DYE;
             case "visual.killfx" -> Items.FIREWORK_ROCKET;
+            case "custom.style" -> Items.PAINTING;
+            case "visual.sky" -> Items.ENDER_EYE;
+            case "cosmetic.main" -> Items.GOLDEN_HELMET;
+            case "cosmetic.second" -> Items.ELYTRA;
+            case "cosmetic.aura" -> Items.BLAZE_POWDER;
+            case "hud.health" -> Items.GOLDEN_APPLE;
+            case "hud.food" -> Items.COOKED_BEEF;
+            case "hud.xp" -> Items.EXPERIENCE_BOTTLE;
+            case "hud.held" -> Items.STICK;
+            case "hud.count" -> Items.CHEST;
+            case "hud.slots" -> Items.BARREL;
+            case "hud.light" -> Items.TORCH;
+            case "hud.target" -> Items.BOW;
+            case "hud.death" -> Items.SKELETON_SKULL;
+            case "hud.time" -> Items.DAYLIGHT_DETECTOR;
+            case "hud.dimension" -> Items.OBSIDIAN;
+            case "hud.yaw" -> Items.RECOVERY_COMPASS;
+            case "hud.session" -> Items.REPEATER;
+            case "hud.date" -> Items.PAPER;
             case "hud.server" -> Items.BEACON;
             case "pvp.ping" -> Items.ENDER_PEARL;
             case "multiplayer.players" -> Items.PLAYER_HEAD;
@@ -164,9 +202,17 @@ public final class ModMenuScreen extends Screen {
     }
 
     private void renderList(DrawContext ctx, int mx, int my, int px, int y, int pw, int accent, int hot) {
-        round(ctx, px, y + 7, pw, 19, 6, search.isEmpty() ? 0x1CFFFFFF : withAlpha(accent, 0x90));
-        round(ctx, px + 1, y + 8, pw - 2, 17, 5, 0xF0120A1E);
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Search modules..." : search + "_", px + 9, y + 13,
+        int sw = pw - 140;
+        button(ctx, "profile", config.profile(), px + sw + 4, y + 8, 66, () -> {
+            List<String> all = ConfigManager.PROFILES;
+            try { config.switchTo(all.get((all.indexOf(config.profile()) + 1) % all.size())); }
+            catch (IOException e) { LoggerFactory.getLogger("VIBECLIENT").error("Could not switch profile", e); }
+            anim.clear();
+        });
+        button(ctx, "studio", "HUD Studio", px + sw + 74, y + 8, 66, () -> client.setScreen(new HudStudioScreen(modules, config)));
+        round(ctx, px, y + 7, sw, 19, 6, search.isEmpty() ? 0x1CFFFFFF : withAlpha(accent, 0x90));
+        round(ctx, px + 1, y + 8, sw - 2, 17, 5, 0xF0120A1E);
+        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Search..." : search + "_", px + 9, y + 13,
                 search.isEmpty() ? 0xFF6F617F : 0xFFFFFFFF);
 
         List<Module> list = shown();
@@ -262,8 +308,20 @@ public final class ModMenuScreen extends Screen {
             ry = stepper(ctx, "x", "Position X", c.x, 0, 1, 0.05, lx, ry, v -> c.x = v);
             ry = stepper(ctx, "y", "Position Y", c.y, 0, 1, 0.04, lx, ry, v -> c.y = v);
         }
-        for (Module.Option o : m.options())
-            ry = stepper(ctx, o.key(), o.label(), m.option(c, o.key()), o.min(), o.max(), o.step(), lx, ry, v -> c.options.put(o.key(), v));
+        for (Module.Option o : m.options()) {
+            double value = m.option(c, o.key());
+            if (o.names().isEmpty()) {
+                ry = stepper(ctx, o.key(), o.label(), value, o.min(), o.max(), o.step(), lx, ry, v -> c.options.put(o.key(), v));
+            } else {
+                int n = o.names().size(), i = (int) value;
+                ctx.drawTextWithShadow(textRenderer, o.label() + "  (" + (i + 1) + "/" + n + ")", lx, ry + 4, 0xFFC4B5D9);
+                ry += 18;
+                button(ctx, o.key() + "-", "<", lx, ry, 20, () -> c.options.put(o.key(), (double) ((i + n - 1) % n)));
+                ctx.drawCenteredTextWithShadow(textRenderer, o.names().get(i), lx + 147, ry + 4, 0xFFFFFFFF);
+                button(ctx, o.key() + "+", ">", lx + 274, ry, 20, () -> c.options.put(o.key(), (double) ((i + 1) % n)));
+                ry += 21;
+            }
+        }
 
         button(ctx, "reset", "Reset", px, y + H - 24, 50, () -> {
             FeatureConfig d = m.defaults();

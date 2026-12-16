@@ -12,12 +12,19 @@ public record Module(String id, Category category, String name, String descripti
                      double defaultX, double defaultY, boolean defaultOn, int defaultKey, boolean holdKey,
                      List<Option> options, Function<MinecraftClient, String> text) implements Feature {
     public enum Category {
-        PVP("PvP"), VISUAL("Visual"), HUD("HUD"), MULTIPLAYER("Multiplayer"), CHAT("Chat"), CUSTOM("Customization");
+        PVP("PvP"), VISUAL("Visual"), HUD("HUD"), COSMETIC("Cosmetics"), MULTIPLAYER("Multiplayer"), CHAT("Chat"), CUSTOM("Customization");
         public final String label;
         Category(String label) { this.label = label; }
     }
 
-    public record Option(String key, String label, double min, double max, double step, double def) {}
+    public record Option(String key, String label, double min, double max, double step, double def, List<String> names) {
+        public Option(String key, String label, double min, double max, double step, double def) {
+            this(key, label, min, max, step, def, List.of());
+        }
+        static Option choice(String key, String label, List<String> names) {
+            return new Option(key, label, 0, names.size() - 1, 1, 0, names);
+        }
+    }
 
     public double option(FeatureConfig c, String key) {
         for (Option o : options)

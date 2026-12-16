@@ -87,8 +87,8 @@ final class Modules {
 
         add(r, "visual.blood", Category.VISUAL, "Blood", "Red particles when something you hit takes damage", 0, 0, false, -1, false,
                 List.of(new Option("amount", "Amount", 5, 60, 5, 20)), null);
-        add(r, "visual.killfx", Category.VISUAL, "Kill effects", "Burst when you kill (0 fire, 1 hearts, 2 totem, 3 soul fire)", 0, 0, false, -1, false,
-                List.of(new Option("style", "Style", 0, 3, 1, 0)), null);
+        add(r, "visual.killfx", Category.VISUAL, "Kill effects", "20 effects that play when you kill something", 0, 0, false, -1, false,
+                List.of(Option.choice("style", "Style", Fx.KILLS)), null);
 
         hud(r, "hud.server", Category.MULTIPLAYER, "Server address", "The server you are connected to", 0.01, 0.57, false, mc ->
                 mc.getCurrentServerEntry() == null ? "Singleplayer" : mc.getCurrentServerEntry().address);
@@ -104,10 +104,76 @@ final class Modules {
         add(r, "chat.counter", Category.CHAT, "Unread counter", "Counts chat messages since you last opened chat", 0.01, 0.71, false, -1, false,
                 List.of(), mc -> ChatState.unread + " new messages");
 
-        add(r, "custom.theme", Category.CUSTOM, "Menu theme", "Accent color of this menu (0 violet, 1 magenta, 2 blue, 3 green, 4 red)", 0, 0, true, -1, false,
-                List.of(new Option("theme", "Theme", 0, 4, 1, 0)), null);
+        add(r, "custom.theme", Category.CUSTOM, "Menu theme", "Color of this menu and the aura around it", 0, 0, true, -1, false,
+                List.of(Option.choice("theme", "Color", List.of("Violet", "Magenta", "Blue", "Green", "Red")),
+                        new Option("aura", "Menu aura", 0, 10, 1, 6), new Option("speed", "Aura speed", 0, 5, 1, 2)), null);
+        add(r, "custom.style", Category.CUSTOM, "HUD style", "50 looks for your HUD elements", 0, 0, false, -1, false,
+                List.of(Option.choice("style", "Style", Styles.names())), null);
+        add(r, "visual.sky", Category.VISUAL, "Animated sky", "20 animated skies with ambient particles", 0, 0, false, -1, false,
+                List.of(Option.choice("sky", "Sky", Sky.NAMES), new Option("speed", "Speed", 1, 5, 1, 1), new Option("particles", "Particles", 0, 1, 1, 1)), null);
+        add(r, "cosmetic.main", Category.COSMETIC, "Cosmetic", "40 free cosmetics. Press F5 to see them on you", 0, 0, false, -1, false,
+                List.of(Option.choice("id", "Cosmetic", Fx.cosmetics()), new Option("firstperson", "In 1st person", 0, 1, 1, 0)), null);
+        add(r, "cosmetic.second", Category.COSMETIC, "Second cosmetic", "Wear two at once", 0, 0, false, -1, false,
+                List.of(Option.choice("id", "Cosmetic", Fx.cosmetics()), new Option("firstperson", "In 1st person", 0, 1, 1, 0)), null);
+        add(r, "cosmetic.aura", Category.COSMETIC, "Aura", "A particle aura around you, your way", 0, 0, false, -1, false,
+                List.of(Option.choice("type", "Type", Fx.AURAS), new Option("density", "Density", 1, 10, 1, 3), new Option("radius", "Radius", 0.5, 3, 0.25, 1)), null);
+
+        String[][] extra = {{"hud.health","Health"},{"hud.food","Food warning"},{"hud.xp","XP level"},{"hud.held","Held item"},{"hud.count","Item counter"},
+                {"hud.slots","Free slots"},{"hud.light","Light level"},{"hud.target","Target info"},{"hud.death","Death coordinates"},{"hud.time","World time"},
+                {"hud.dimension","Dimension"},{"hud.yaw","Yaw and pitch"},{"hud.session","Session timer"},{"hud.date","Date"}};
+        String[] about = {"Your health in hearts", "Warns you when hunger is low", "Your experience level", "Name of the item in your hand", "How many of your held item you have",
+                "Empty inventory slots", "Light level where you stand", "Health of the mob or player you look at", "Where you last died", "In-game time of day",
+                "Which dimension you are in", "Exact view angles", "How long you have been playing", "Today's date"};
+        for (int i = 0; i < extra.length; i++) {
+            String id = extra[i][0];
+            hud(r, id, Category.HUD, extra[i][1], about[i], 0.72, 0.08 + i * 0.045, false, mc -> extra(id, mc));
+        }
         add(r, "custom.watermark", Category.CUSTOM, "Watermark", "Shows the VIBECLIENT name on screen", 0.82, 0.01, false, -1, false,
                 List.of(), mc -> "VIBECLIENT");
+    }
+
+    private static final long START = System.currentTimeMillis();
+    private static String death = "No deaths yet";
+
+    static void trackDeath(MinecraftClient mc) {
+        if (mc.player != null && mc.player.getHealth() <= 0)
+            death = "Died at " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ();
+    }
+
+    private static String extra(String id, MinecraftClient mc) {
+        var p = mc.player;
+        return switch (id) {
+            case "hud.health" -> String.format(Locale.ROOT, "%.1f hearts", p.getHealth() / 2);
+            case "hud.food" -> p.getHungerManager().getFoodLevel() <= 6 ? "\u00a7cLow food! Eat something" : "Food " + p.getHungerManager().getFoodLevel() + "/20";
+            case "hud.xp" -> "Level " + p.experienceLevel;
+            case "hud.held" -> p.getMainHandStack().isEmpty() ? "Empty hand" : p.getMainHandStack().getName().getString();
+            case "hud.count" -> {
+                ItemStack held = p.getMainHandStack();
+                int n = 0;
+                if (!held.isEmpty()) for (int i = 0; i < 36; i++) if (p.getInventory().getStack(i).getItem() == held.getItem()) n += p.getInventory().getStack(i).getCount();
+                yield n + " in inventory";
+            }
+            case "hud.slots" -> {
+                int n = 0;
+                for (int i = 0; i < 36; i++) if (p.getInventory().getStack(i).isEmpty()) n++;
+                yield n + " free slots";
+            }
+            case "hud.light" -> "Light " + mc.world.getLightLevel(p.getBlockPos());
+            case "hud.target" -> mc.targetedEntity instanceof net.minecraft.entity.LivingEntity t
+                    ? t.getName().getString() + String.format(Locale.ROOT, "  %.1f HP", t.getHealth()) : "No target";
+            case "hud.death" -> death;
+            case "hud.time" -> {
+                long t = (mc.world.getTimeOfDay() + 6000) % 24000;
+                yield String.format(Locale.ROOT, "World %02d:%02d", t / 1000, t % 1000 * 60 / 1000);
+            }
+            case "hud.dimension" -> mc.world.getRegistryKey().getValue().getPath();
+            case "hud.yaw" -> String.format(Locale.ROOT, "Yaw %.1f  Pitch %.1f", p.getYaw(), p.getPitch());
+            case "hud.session" -> {
+                long s = (System.currentTimeMillis() - START) / 1000;
+                yield String.format(Locale.ROOT, "Playing %d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+            }
+            default -> java.time.LocalDate.now().toString();
+        };
     }
 
     private static void hud(FeatureRegistry<Module> r, String id, Category cat, String name, String desc,

@@ -1,3 +1,9 @@
+# 2.5.0
+- HUD Studio: drag and resize HUD elements
+- Profiles: Default, PvP, Survival, BedWars, SkyWars
+- 14 new HUD widgets (32 total)
+- 50 HUD styles, 20 kill effects, 20 animated skies (sky color not on 1.21.11 yet), 40 cosmetics, customizable auras
+- Refreshed menu with an animated aura
 # 2.4.0
 - Support for every Minecraft version from 1.20 to 1.21.11 (19 versions)
 # 2.3.0

@@ -10,10 +10,26 @@ import java.util.*;
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
             .serializeSpecialFloatingPointValues().create();
-    private final Path file;
+    public static final List<String> PROFILES = List.of("Default", "PvP", "Survival", "BedWars", "SkyWars");
+    private final Path base;
+    private Path file;
+    private String profile = "Default";
     private final Map<String, FeatureConfig> configs = new TreeMap<>();
 
-    public ConfigManager(Path file) { this.file = file; }
+    public ConfigManager(Path file) { this.base = file; this.file = file; }
+
+    public String profile() { return profile; }
+
+    /** Saves the current profile, then loads another. A new profile starts as a copy of the current one. */
+    public void switchTo(String name) throws IOException {
+        if (!PROFILES.contains(name)) throw new IllegalArgumentException("Unknown profile: " + name);
+        save();
+        Path next = name.equals("Default") ? base : base.resolveSibling("features-" + name.toLowerCase(Locale.ROOT) + ".json");
+        if (!Files.exists(next)) Files.copy(file, next);
+        file = next;
+        profile = name;
+        load();
+    }
 
     public void load() throws IOException {
         configs.clear();

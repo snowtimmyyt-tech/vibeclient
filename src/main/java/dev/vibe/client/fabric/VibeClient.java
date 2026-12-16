@@ -51,6 +51,7 @@ public final class VibeClient implements ClientModInitializer {
             while (menu.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new ModMenuScreen(modules, config));
             if (mc.currentScreen instanceof ChatScreen) ChatState.unread = 0;
             keys(mc);
+            ambient(mc);
         });
         HudRenderCallback.EVENT.register((ctx, tick) -> render(ctx));
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> {
@@ -97,6 +98,28 @@ public final class VibeClient implements ClientModInitializer {
         Zoom.set(zoom);
     }
 
+    private long ambientTick = 0;
+
+    private void ambient(MinecraftClient mc) {
+        Module sky = find("visual.sky");
+        FeatureConfig s = config.get(sky);
+        Sky.active = s.enabled ? (int) sky.option(s, "sky") : -1;
+        Sky.speed = sky.option(s, "speed");
+        if (mc.player == null || mc.world == null || mc.isPaused()) return;
+        Modules.trackDeath(mc);
+        if (++ambientTick % 2 != 0) return;
+        if (s.enabled && sky.option(s, "particles") > 0) Sky.particles(mc, Sky.active);
+        boolean first = mc.options.getPerspective().isFirstPerson();
+        for (String id : new String[]{"cosmetic.main", "cosmetic.second"}) {
+            Module m = find(id);
+            FeatureConfig c = config.get(m);
+            if (c.enabled && (!first || m.option(c, "firstperson") > 0)) Fx.cosmetic(mc, mc.player, (int) m.option(c, "id"), ambientTick);
+        }
+        Module aura = find("cosmetic.aura");
+        FeatureConfig a = config.get(aura);
+        if (a.enabled && !first) Fx.aura(mc, mc.player, (int) aura.option(a, "type"), (int) aura.option(a, "density"), aura.option(a, "radius"));
+    }
+
     private void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Modules.sample(mc);
@@ -114,7 +137,11 @@ public final class VibeClient implements ClientModInitializer {
             matrices.push();
             matrices.translate(c.x * ctx.getScaledWindowWidth(), c.y * ctx.getScaledWindowHeight(), 0);
             matrices.scale((float) c.scale, (float) c.scale, 1);
-            ctx.drawTextWithShadow(mc.textRenderer, m.text().apply(mc), 0, 0, c.color);
+            String line = m.text().apply(mc);
+            Module style = find("custom.style");
+            FeatureConfig sc = config.get(style);
+            if (sc.enabled && !line.isEmpty()) Styles.draw(ctx, (int) style.option(sc, "style"), 0, 0, mc.textRenderer.getWidth(line), 8);
+            ctx.drawTextWithShadow(mc.textRenderer, line, 0, 0, c.color);
             matrices.pop();
         }
     }

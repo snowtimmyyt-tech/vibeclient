@@ -58,13 +58,7 @@ final class Effects {
             t.hurtTime = e.hurtTime;
             if (dead) {
                 if (k.enabled) {
-                    ParticleEffect p = switch ((int) kill.option(k, "style")) {
-                        case 1 -> ParticleTypes.HEART;
-                        case 2 -> ParticleTypes.TOTEM_OF_UNDYING;
-                        case 3 -> ParticleTypes.SOUL_FIRE_FLAME;
-                        default -> ParticleTypes.FLAME;
-                    };
-                    burst(mc, e, p, 60, 0.25);
+                    Fx.kill(mc, e, (int) kill.option(k, "style"));
                     mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.4f));
                     killBursts++;
                 }

@@ -90,6 +90,25 @@ if ver >= (1, 21, 9):
 
     @Override
     public void removed() {''')
+sky = F + 'mixin/SkyMixin.java'
+if (1, 21, 2) <= ver < (1, 21, 11):
+    sub(sky, 'CallbackInfoReturnable<Vec3d>', 'CallbackInfoReturnable<Integer>')
+    sub(sky, 'new Vec3d((c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)', '0xFF000000 | c')
+if ver >= (1, 21, 11):
+    import os
+    os.remove(sky)
+    sub('src/main/resources/vibeclient.mixins.json', ', "SkyMixin"', '')
+    sub('build.gradle', "vmArg '-Dvibeclient.selftest=true'", "vmArg '-Dvibeclient.selftest=true'; vmArg '-Dvibeclient.skyhook=false'")
+if ver >= (1, 21, 9):
+    hs = F + 'HudStudioScreen.java'
+    sub(hs, '@Override\n    public boolean mouseClicked(double', 'public boolean mouseClicked(double')
+    sub(hs, '    @Override\n    public void removed() {', '''    @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        return mouseClicked(click.x(), click.y(), click.button());
+    }
+
+    @Override
+    public void removed() {''')
 if ver >= (1, 21, 11):
     sub(test, 'import net.minecraft.world.GameRules;', 'import net.minecraft.world.rule.GameRules;')
 if ver >= (1, 21, 11):
