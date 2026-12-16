@@ -177,3 +177,13 @@ DO NOT implement:
 WORLD HOSTING IS RESERVED FOR VIBECLIENT'S BIGGEST FUTURE UPDATE.
 
 Build these three systems as complete, polished features, not mockups.
+---
+## Owner addition (2026-12-16): cosmetics are 100% free
+
+- Every cosmetic is free: no paid items, premium tiers, paywalls, real-money purchases, loot boxes or gambling.
+- At least 40 original cosmetics at launch: hats, crowns, wings, capes, glasses, masks, shoulder pets, animated accessories.
+- Multiple color variations.
+- Some cosmetics unlock through gameplay achievements and challenges (never through money).
+- Free seasonal collections; the library grows in future updates.
+- Every player can access the entire collection without spending money.
+- Wardrobe should feel like a big free Roblox-style avatar catalog, with a 3D character preview and a working equip system.
