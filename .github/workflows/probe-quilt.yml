@@ -29,7 +29,9 @@ jobs:
           v=$(grep '^fabric_version=' gradle.properties | cut -d= -f2)
           curl -fsSLo "$W/mods/fabric-api.jar" "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$v/fabric-api-$v.jar"
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:2\nguiScale:2\ntutorialStep:none\n' > "$W/options.txt"
+          QL=$(curl -fsSL https://meta.quiltmc.org/v3/versions/loader | python3 -c "import json,re,sys; print(next(v['version'] for v in json.load(sys.stdin) if re.fullmatch(r'[0-9.]+', v['version'])))")
+          echo "Quilt loader $QL"
           JAVA_TOOL_OPTIONS=-Dvibeclient.selftest=true timeout 900 xvfb-run -a -s '-screen 0 1280x720x24' \
-            portablemc --main-dir "$PWD/mcdata" --work-dir "$W" start quilt:${{ matrix.mc }} -u VibeTester 2>&1 | tee out.txt || true
+            portablemc --main-dir "$PWD/mcdata" --work-dir "$W" start "quilt:${{ matrix.mc }}:$QL" -u VibeTester 2>&1 | tee out.txt || true
           cat "$W/logs/latest.log" >> out.txt || true
           grep -q 'SELFTEST] DONE failures=0' out.txt || { echo 'QUILT SELFTEST DID NOT PASS'; grep -E 'SELFTEST\] FAIL|Exception|rror' out.txt | tail -40; exit 1; }
