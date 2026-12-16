@@ -103,7 +103,11 @@ final class SelfTest {
         steps.add(() -> shot(mc, "01-all-hud-modules"));
         steps.add(() -> {
             try {
-                var fov = mc.gameRenderer.getClass().getDeclaredMethod("getFov", net.minecraft.client.render.Camera.class, float.class, boolean.class);
+                // Found by signature, because method names are remapped outside the dev environment.
+                java.lang.reflect.Method fov = null;
+                for (var candidate : net.minecraft.client.render.GameRenderer.class.getDeclaredMethods())
+                    if (java.util.Arrays.equals(candidate.getParameterTypes(), new Class<?>[]{net.minecraft.client.render.Camera.class, float.class, boolean.class})
+                            && (candidate.getReturnType() == double.class || candidate.getReturnType() == float.class)) fov = candidate;
                 fov.setAccessible(true);
                 Zoom.set(1);
                 double normal = ((Number) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true)).doubleValue();
