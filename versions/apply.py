@@ -1,15 +1,17 @@
 """Prepare the source tree for one Minecraft version: python3 versions/apply.py 1.20.1
 The checked-in code targets 1.21.1; other versions get small patches. Run on a clean checkout."""
-import sys, re
-V = {
-  #          yarn               fabric api        java
-  '1.20.1': ('1.20.1+build.10', '0.92.2+1.20.1',  17),
-  '1.20.4': ('1.20.4+build.3',  '0.97.2+1.20.4',  17),
-  '1.21.1': ('1.21.1+build.3',  '0.116.0+1.21.1', 21),
-  '1.21.4': ('1.21.4+build.8',  '0.119.2+1.21.4', 21),
-}
+import sys, re, json, urllib.request, urllib.parse
 mc = sys.argv[1]
-yarn, api, java = V[mc]
+ver = tuple(int(x) for x in mc.split('.'))
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'snowtimmyyt-tech/vibeclient'})
+    return json.load(urllib.request.urlopen(req, timeout=60))
+yarn = get(f'https://meta.fabricmc.net/v2/versions/yarn/{mc}')[0]['version']
+q = urllib.parse.urlencode({'game_versions': json.dumps([mc]), 'loaders': '["fabric"]'})
+apis = get(f'https://api.modrinth.com/v2/project/P7dR8mSH/version?{q}')
+api = next((a for a in apis if a['version_type'] == 'release'), apis[0])['version_number']
+java = 17 if ver < (1, 20, 5) else 21
+print(mc, yarn, api, java)
 def sub(path, old, new):
     s = open(path).read()
     assert s.count(old) == 1, (mc, path, old)
@@ -28,12 +30,57 @@ if java == 17:
     open(b, 'w').write(t.replace('options.release = 21', 'options.release = 17').replace('VERSION_21', 'VERSION_17'))
     sub('src/main/resources/vibeclient.mixins.json', 'JAVA_21', 'JAVA_17')
 F = 'src/main/java/dev/vibe/client/fabric/'
-if mc == '1.20.1':
-    sub(F + 'SelfTest.java', 'WorldPresets::createDemoOptions, mc.currentScreen);', 'WorldPresets::createDemoOptions);')
-if mc == '1.20.1':
-    sub(F + 'ModMenuScreen.java', 'mouseScrolled(double mx, double my, double horizontal, double vertical)', 'mouseScrolled(double mx, double my, double vertical)')
-if mc == '1.21.4':
-    sub(F + 'SelfTest.java', 'new GameRules()', 'new GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES)')
+menu, test, main = F + 'ModMenuScreen.java', F + 'SelfTest.java', F + 'VibeClient.java'
+if ver <= (1, 20, 1):
+    sub(test, 'WorldPresets::createDemoOptions, mc.currentScreen);', 'WorldPresets::createDemoOptions);')
+    sub(menu, 'mouseScrolled(double mx, double my, double horizontal, double vertical)', 'mouseScrolled(double mx, double my, double vertical)')
+if ver >= (1, 21, 2):
+    sub(test, 'new GameRules()', 'new GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES)')
     x = F + 'mixin/GameRendererMixin.java'
     sub(x, 'CallbackInfoReturnable<Double>', 'CallbackInfoReturnable<Float>')
     sub(x, 'Zoom.apply(cir.getReturnValue())', '(float) Zoom.apply(cir.getReturnValue())')
+if ver >= (1, 21, 5):
+    f = F + 'Modules.java'
+    s = open(f).read()
+    open(f, 'w').write(s.replace('.prevX', '.lastX').replace('.prevZ', '.lastZ'))
+if ver >= (1, 21, 6):
+    for f in (main, menu):
+        s = open(f).read()
+        s = s.replace('.push();', '.pushMatrix();').replace('.pop();', '.popMatrix();')
+        s = re.sub(r'\.translate\((.+), 0\);', r'.translate((float) (\1));', s) if False else s
+        open(f, 'w').write(s)
+    sub(main, 'matrices.translate(c.x * ctx.getScaledWindowWidth(), c.y * ctx.getScaledWindowHeight(), 0);', 'matrices.translate((float) (c.x * ctx.getScaledWindowWidth()), (float) (c.y * ctx.getScaledWindowHeight()));')
+    sub(main, 'matrices.scale((float) c.scale, (float) c.scale, 1);', 'matrices.scale((float) c.scale, (float) c.scale);')
+    sub(menu, 'mat.translate(cx + cw / 2f - 14, cy + 11 + bob, 0);', 'mat.translate(cx + cw / 2f - 14, cy + 11 + bob);')
+    sub(menu, 'mat.scale(1.75f, 1.75f, 1);', 'mat.scale(1.75f, 1.75f);')
+if ver >= (1, 21, 9):
+    sub(main, 'sender.getId()', 'sender.id()')
+    sub(main, 'InputUtil.isKeyPressed(mc.getWindow().getHandle(), c.key)', 'InputUtil.isKeyPressed(mc.getWindow(), c.key)')
+    ident = 'net.minecraft.util.Identifier.of("vibeclient", "main")'
+    sub(main, 'GLFW.GLFW_KEY_RIGHT_SHIFT, "VIBECLIENT"));', f'GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.create({ident})));')
+    e = F + 'Effects.java'
+    sub(e, 'world.isClient &&', 'world.isClient() &&')
+    sub(e, 'e.getWorld() != mc.world', 'e.getEntityWorld() != mc.world')
+    for sig in ('public boolean mouseClicked(double', 'public boolean charTyped(char', 'public boolean keyPressed(int'):
+        sub(menu, '@Override\n    ' + sig, sig)
+    sub(menu, 'return super.keyPressed(keyCode, scanCode, modifiers);', 'return super.keyPressed(new net.minecraft.client.input.KeyInput(keyCode, scanCode, modifiers));')
+    sub(menu, '    @Override\n    public void removed() {', '''    @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        return mouseClicked(click.x(), click.y(), click.button());
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyInput in) {
+        return keyPressed(in.key(), in.scancode(), in.modifiers());
+    }
+
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharInput in) {
+        int cp = in.codepoint();
+        return Character.isBmpCodePoint(cp) && charTyped((char) cp, 0);
+    }
+
+    @Override
+    public void removed() {''')
+if ver >= (1, 21, 11):
+    sub(test, 'import net.minecraft.world.GameRules;', 'import net.minecraft.world.rule.GameRules;')
