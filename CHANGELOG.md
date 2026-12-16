@@ -1,3 +1,5 @@
+# 2.8.0
+- Glass look for the in-game menu
 # 2.7.0
 - New modules: FPS graph, Crosshair Studio, Armor preview, Block history, Dynamic render distance, Auto Tool (singleplayer only)
 # 2.6.0

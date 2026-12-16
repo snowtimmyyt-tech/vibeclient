@@ -81,7 +81,7 @@ public final class ModMenuScreen extends Screen {
         int x = (width - W) / 2, y = (height - H) / 2 + Math.round((1 - open) * 18), accent = accent();
         int hot = mix(accent, 0xFFEC4899, 0.55f);
 
-        ctx.fillGradient(0, 0, width, height, withAlpha(0xFF05010D, (int) (0xA8 * open)), withAlpha(mix(accent, 0xFF000000, 0.72f), (int) (0xC8 * open)));
+        ctx.fillGradient(0, 0, width, height, withAlpha(0xFF05010D, (int) (0x38 * open)), withAlpha(mix(accent, 0xFF000000, 0.72f), (int) (0x58 * open)));
         // drifting sparks behind the panel
         for (int i = 0; i < 34; i++) {
             double speed = 0.006 + (i % 5) * 0.003;
@@ -96,15 +96,17 @@ public final class ModMenuScreen extends Screen {
 
         // outer glow, then a border whose colors breathe between accent and magenta
         for (int i = 6; i >= 1; i--)
-            round(ctx, x - i, y - i, W + 2 * i, H + 2 * i, 7 + i, withAlpha(accent, 7 + (6 - i) * 3));
+            ring(ctx, x - i - 1, y - i - 1, W + 2 * i + 2, H + 2 * i + 2, 8 + i, withAlpha(accent, 7 + (6 - i) * 7));
         float wave = (float) (0.5 + 0.5 * Math.sin(now / 900.0));
-        round(ctx, x - 1, y - 1, W + 2, H + 2, 8, mix(accent, hot, wave));
-        round(ctx, x, y, W, H, 7, 0xF50B0613);
+        round(ctx, x, y, W, H, 7, 0x6E0B0613);
+        ctx.fillGradient(x + 7, y + 1, x + W - 7, y + 46, 0x26FFFFFF, 0x00FFFFFF);
+        ctx.fill(x + 8, y + 1, x + W - 8, y + 2, 0x55FFFFFF);
+        ring(ctx, x - 1, y - 1, W + 2, H + 2, 8, withAlpha(mix(accent, hot, wave), 0xC8));
         round(ctx, x + 4, y + 4, SIDE - 6, H - 8, 5, 0x12FFFFFF);
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.7", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v2.8", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
@@ -216,8 +218,8 @@ public final class ModMenuScreen extends Screen {
             anim.clear();
         });
         button(ctx, "studio", "HUD Studio", px + sw + 74, y + 8, 66, () -> client.setScreen(new HudStudioScreen(modules, config)));
-        round(ctx, px, y + 7, sw, 19, 6, search.isEmpty() ? 0x1CFFFFFF : withAlpha(accent, 0x90));
-        round(ctx, px + 1, y + 8, sw - 2, 17, 5, 0xF0120A1E);
+        round(ctx, px, y + 7, sw, 19, 6, 0x1CFFFFFF);
+        ring(ctx, px, y + 7, sw, 19, 6, search.isEmpty() ? 0x38FFFFFF : withAlpha(accent, 0xC0));
         ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Search..." : search + "_", px + 9, y + 13,
                 search.isEmpty() ? 0xFF6F617F : 0xFFFFFFFF);
 
@@ -236,8 +238,9 @@ public final class ModMenuScreen extends Screen {
             t += ((c.enabled ? 1f : 0f) - t) * 0.25f;
             anim.put(m.id(), t);
 
-            if (t > 0.05f) round(ctx, cx - 1, cy - 1, cw + 2, ch + 2, 7, withAlpha(mix(accent, hot, t), (int) (t * 190)));
-            round(ctx, cx, cy, cw, ch, 6, hover ? 0xFF1E1130 : 0xFF150C22);
+            round(ctx, cx, cy, cw, ch, 6, hover ? 0x30FFFFFF : 0x1AFFFFFF);
+            ring(ctx, cx, cy, cw, ch, 6, 0x30FFFFFF);
+            if (t > 0.05f) ring(ctx, cx - 1, cy - 1, cw + 2, ch + 2, 7, withAlpha(mix(accent, hot, t), (int) (t * 220)));
             round(ctx, cx + 2, cy + 2, cw - 4, 47, 5, withAlpha(accent, (int) (14 + t * 42) + (hover ? 14 : 0)));
 
             var mat = ctx.getMatrices();
@@ -360,6 +363,29 @@ public final class ModMenuScreen extends Screen {
             int in = (int) Math.round(r - Math.sqrt(r * r - d * d));
             ctx.fill(x + in, y + i, x + w - in, y + i + 1, color);
             ctx.fill(x + in, y + h - i - 1, x + w - in, y + h - i, color);
+        }
+    }
+
+    /** 1px rounded outline, so translucent panels aren't tinted by a filled border underneath. */
+    private static void ring(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        r = Math.min(r, Math.min(w, h) / 2);
+        ctx.fill(x, y + r, x + 1, y + h - r, color);
+        ctx.fill(x + w - 1, y + r, x + w, y + h - r, color);
+        int prev = r;
+        for (int i = 0; i < r; i++) {
+            double d = r - i - 0.5;
+            int in = (int) Math.round(r - Math.sqrt(r * r - d * d));
+            int end = i == 0 ? w - in : in + Math.max(1, prev - in);
+            if (i == 0) {
+                ctx.fill(x + in, y, x + w - in, y + 1, color);
+                ctx.fill(x + in, y + h - 1, x + w - in, y + h, color);
+            } else {
+                ctx.fill(x + in, y + i, x + end, y + i + 1, color);
+                ctx.fill(x + w - end, y + i, x + w - in, y + i + 1, color);
+                ctx.fill(x + in, y + h - i - 1, x + end, y + h - i, color);
+                ctx.fill(x + w - end, y + h - i - 1, x + w - in, y + h - i, color);
+            }
+            prev = in;
         }
     }
 
