@@ -1,3 +1,5 @@
+# 2.4.0
+- Support for every Minecraft version from 1.20 to 1.21.11 (19 versions)
 # 2.3.0
 - New modules: Blood and Kill effects (4 styles)
 # 2.2.0
