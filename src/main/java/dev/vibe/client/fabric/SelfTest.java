@@ -73,6 +73,17 @@ final class SelfTest {
         check(p != null && menu.mouseClicked(p[0], p[1], 0), "click " + id);
     }
 
+    private void command(MinecraftClient mc, String cmd) {
+        var server = mc.getServer();
+        server.execute(() -> server.getCommandManager().executeWithPrefix(server.getCommandSource(), cmd));
+    }
+
+    private net.minecraft.entity.passive.PigEntity pig(MinecraftClient mc) {
+        for (var e : mc.world.getEntities())
+            if (e instanceof net.minecraft.entity.passive.PigEntity p && p.isAlive() && p.squaredDistanceTo(mc.player) < 9) return p;
+        return null;
+    }
+
     private FeatureConfig cfg(String id) { return vc.config.get(vc.find(id)); }
 
     private void build(MinecraftClient mc) {
@@ -110,6 +121,27 @@ final class SelfTest {
             cfg("chat.mention").enabled = false;
             vc.onChat(mc.getSession().getUsername());
             check(vc.mentionAlerts == before + 1, "disabled mention alert does nothing");
+        });
+        steps.add(() -> {
+            cfg("visual.blood").enabled = true;
+            cfg("visual.killfx").enabled = true;
+            command(mc, String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {NoAI:1b,NoGravity:1b,Tags:[\"vibetest\"]}",
+                    mc.player.getX() + 1, mc.player.getY(), mc.player.getZ()));
+        });
+        steps.add(() -> {
+            var p = pig(mc);
+            check(p != null, "test pig spawned");
+            if (p != null) mc.interactionManager.attackEntity(mc.player, p);
+        });
+        steps.add(() -> {
+            check(vc.effects.bloodBursts > 0, "blood appears when a hit lands");
+            check(vc.effects.killBursts == 0, "no kill effect while it is alive");
+            command(mc, "kill @e[tag=vibetest]");
+        });
+        steps.add(() -> {
+            check(vc.effects.killBursts == 1, "kill effect fires once when it dies");
+            cfg("visual.blood").enabled = false;
+            cfg("visual.killfx").enabled = false;
         });
         steps.add(() -> {
             for (Module m : vc.modules.all()) if (m.text() != null) vc.config.get(m).enabled = false;

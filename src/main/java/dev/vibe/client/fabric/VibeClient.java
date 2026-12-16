@@ -29,6 +29,7 @@ public final class VibeClient implements ClientModInitializer {
             FabricLoader.getInstance().getConfigDir().resolve("vibeclient/features.json"));
     private final Set<String> heldLastTick = new HashSet<>();
     int mentionAlerts = 0;
+    Effects effects;
 
     @Override
     public void onInitializeClient() {
@@ -40,6 +41,9 @@ public final class VibeClient implements ClientModInitializer {
         } catch (IOException e) {
             LOG.error("Config unavailable, using defaults", e);
         }
+
+        effects = new Effects(this);
+        ClientTickEvents.END_CLIENT_TICK.register(effects::tick);
 
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Open VIBECLIENT mod menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "VIBECLIENT"));

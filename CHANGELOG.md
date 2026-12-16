@@ -1,3 +1,5 @@
+# 2.3.0
+- New modules: Blood and Kill effects (4 styles)
 # 2.2.0
 - Version selector: Minecraft 1.20.1, 1.20.4, 1.21.1 and 1.21.4, each with its own mods and worlds
 - Every supported version is tested in real Minecraft before a release

@@ -102,7 +102,7 @@ public final class ModMenuScreen extends Screen {
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.1", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v2.3", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
@@ -151,6 +151,8 @@ public final class ModMenuScreen extends Screen {
             case "survival.tool" -> Items.DIAMOND_PICKAXE;
             case "visual.zoom" -> Items.SPYGLASS;
             case "visual.crosshair" -> Items.TARGET;
+            case "visual.blood" -> Items.RED_DYE;
+            case "visual.killfx" -> Items.FIREWORK_ROCKET;
             case "hud.server" -> Items.BEACON;
             case "pvp.ping" -> Items.ENDER_PEARL;
             case "multiplayer.players" -> Items.PLAYER_HEAD;

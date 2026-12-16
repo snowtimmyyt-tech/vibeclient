@@ -85,6 +85,11 @@ final class Modules {
         add(r, "visual.crosshair", Category.VISUAL, "Crosshair dot", "Adds a colored dot to your crosshair", 0, 0, false, -1, false,
                 List.of(new Option("size", "Dot size", 1, 6, 1, 2)), null);
 
+        add(r, "visual.blood", Category.VISUAL, "Blood", "Red particles when something you hit takes damage", 0, 0, false, -1, false,
+                List.of(new Option("amount", "Amount", 5, 60, 5, 20)), null);
+        add(r, "visual.killfx", Category.VISUAL, "Kill effects", "Burst when you kill (0 fire, 1 hearts, 2 totem, 3 soul fire)", 0, 0, false, -1, false,
+                List.of(new Option("style", "Style", 0, 3, 1, 0)), null);
+
         hud(r, "hud.server", Category.MULTIPLAYER, "Server address", "The server you are connected to", 0.01, 0.57, false, mc ->
                 mc.getCurrentServerEntry() == null ? "Singleplayer" : mc.getCurrentServerEntry().address);
         hud(r, "pvp.ping", Category.MULTIPLAYER, "Ping", "Your latency to the server", 0.01, 0.61, false, mc -> {
