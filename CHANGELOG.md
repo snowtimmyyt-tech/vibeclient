@@ -1,3 +1,5 @@
+# 2.7.0
+- New modules: FPS graph, Crosshair Studio, Armor preview, Block history, Dynamic render distance, Auto Tool (singleplayer only)
 # 2.6.0
 - New launcher look: pixel UI, block skyline, animated aura
 # 2.5.0

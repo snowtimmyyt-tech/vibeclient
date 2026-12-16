@@ -206,6 +206,29 @@ final class SelfTest {
             cfg("custom.style").enabled = false;
         });
         steps.add(() -> {
+            check(Extras.nextDistance(30, 60, 12, 6, 16) == 11, "render distance drops when FPS is low");
+            check(Extras.nextDistance(120, 60, 12, 6, 16) == 13, "render distance recovers when FPS is high");
+            check(Extras.nextDistance(30, 60, 6, 6, 16) == 6, "render distance respects the minimum");
+            check(!Extras.autoToolAllowed(false), "auto tool is off on servers");
+            var inv = mc.player.getInventory();
+            var old = inv.getStack(4);
+            inv.setStack(4, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE));
+            int slot = Extras.bestSlot(mc, net.minecraft.block.Blocks.STONE.getDefaultState());
+            check(slot == 4, "auto tool picks the pickaxe for stone: slot " + slot);
+            Extras.select(mc, 4);
+            check(mc.player.getMainHandStack().getItem() == net.minecraft.item.Items.DIAMOND_PICKAXE, "auto tool switches to that slot");
+            Extras.select(mc, 0);
+            inv.setStack(4, old);
+            Extras.blocks.clear();
+            for (String s : new String[]{"Stone", "Dirt", "Stone", "Sand", "Clay", "Gravel"}) Extras.remember(s);
+            check(String.join(",", Extras.blocks).equals("Gravel,Clay,Sand,Stone"), "block history keeps the last four, no repeats");
+            cfg("visual.crosshairstudio").enabled = true;
+        });
+        steps.add(() -> {
+            check(Extras.CROSSHAIRS.size() == 5, "five crosshair shapes");
+            cfg("visual.crosshairstudio").enabled = false;
+        });
+        steps.add(() -> {
             for (Module m : vc.modules.all()) if (m.text() != null) vc.config.get(m).enabled = false;
             menu = new ModMenuScreen(vc.modules, vc.config);
             mc.setScreen(menu);

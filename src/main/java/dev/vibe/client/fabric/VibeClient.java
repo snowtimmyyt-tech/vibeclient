@@ -52,6 +52,7 @@ public final class VibeClient implements ClientModInitializer {
             if (mc.currentScreen instanceof ChatScreen) ChatState.unread = 0;
             keys(mc);
             ambient(mc);
+            Extras.tick(this, mc);
         });
         HudRenderCallback.EVENT.register((ctx, tick) -> render(ctx));
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> {
@@ -132,6 +133,8 @@ public final class VibeClient implements ClientModInitializer {
                 int x = (ctx.getScaledWindowWidth() - s) / 2, y = (ctx.getScaledWindowHeight() - s) / 2;
                 ctx.fill(x, y, x + s, y + s, c.color);
             }
+            if (m.id().equals("visual.crosshairstudio"))
+                Extras.crosshair(ctx, (int) m.option(c, "shape"), (int) m.option(c, "size"), (int) m.option(c, "gap"), c.color);
             if (m.text() == null) continue;
             var matrices = ctx.getMatrices();
             matrices.push();
@@ -142,6 +145,7 @@ public final class VibeClient implements ClientModInitializer {
             FeatureConfig sc = config.get(style);
             if (sc.enabled && !line.isEmpty()) Styles.draw(ctx, (int) style.option(sc, "style"), 0, 0, mc.textRenderer.getWidth(line), 8);
             ctx.drawTextWithShadow(mc.textRenderer, line, 0, 0, c.color);
+            Extras.draw(m.id(), ctx, mc, c.color);
             matrices.pop();
         }
     }

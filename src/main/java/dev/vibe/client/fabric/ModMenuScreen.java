@@ -104,7 +104,7 @@ public final class ModMenuScreen extends Screen {
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.6", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v2.7", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
@@ -191,6 +191,12 @@ public final class ModMenuScreen extends Screen {
             case "hud.yaw" -> Items.RECOVERY_COMPASS;
             case "hud.session" -> Items.REPEATER;
             case "hud.date" -> Items.PAPER;
+            case "hud.fpsgraph" -> Items.REDSTONE_TORCH;
+            case "pvp.preview" -> Items.NETHERITE_HELMET;
+            case "hud.blocks" -> Items.BOOKSHELF;
+            case "visual.crosshairstudio" -> Items.CROSSBOW;
+            case "perf.distance" -> Items.OBSERVER;
+            case "qol.autotool" -> Items.GOLDEN_PICKAXE;
             case "hud.server" -> Items.BEACON;
             case "pvp.ping" -> Items.ENDER_PEARL;
             case "multiplayer.players" -> Items.PLAYER_HEAD;
@@ -293,7 +299,7 @@ public final class ModMenuScreen extends Screen {
         button(ctx, "bind", keyLabel, lx + 92, ry, 110, () -> { binding = true; notice = "Esc cancels, Delete clears"; });
         ry += 23;
 
-        if (m.text() != null || m.id().equals("visual.crosshair")) {
+        if (m.text() != null || m.id().startsWith("visual.crosshair")) {
             ctx.drawTextWithShadow(textRenderer, "Color", lx, ry + 3, 0xFFC4B5D9);
             for (int i = 0; i < COLORS.length; i++) {
                 int color = COLORS[i], sx = lx + 92 + i * 19;

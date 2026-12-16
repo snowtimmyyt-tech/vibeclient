@@ -116,3 +116,5 @@ if ver >= (1, 21, 11):
     for f in glob.glob(F + '*.java'):
         s = open(f).read()
         open(f, 'w').write(s.replace('PositionedSoundInstance.master(', 'PositionedSoundInstance.ui('))
+if ver >= (1, 21, 5):
+    sub(F + 'Extras.java', 'getInventory().selectedSlot = slot;', 'getInventory().setSelectedSlot(slot);')

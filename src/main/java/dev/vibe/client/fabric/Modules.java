@@ -128,6 +128,16 @@ final class Modules {
             String id = extra[i][0];
             hud(r, id, Category.HUD, extra[i][1], about[i], 0.72, 0.08 + i * 0.045, false, mc -> extra(id, mc));
         }
+        hud(r, "hud.fpsgraph", Category.HUD, "FPS graph", "A live graph of your FPS", 0.4, 0.02, false, mc -> "FPS graph");
+        hud(r, "pvp.preview", Category.PVP, "Armor preview", "Shows the armor you are wearing", 0.4, 0.2, false, mc -> "Armor");
+        hud(r, "hud.blocks", Category.HUD, "Block history", "The last few blocks you looked at", 0.3, 0.75, false, mc ->
+                Extras.blocks.isEmpty() ? "No blocks yet" : String.join("  |  ", Extras.blocks));
+        add(r, "visual.crosshairstudio", Category.VISUAL, "Crosshair Studio", "Draw your own crosshair: shape, size, gap, color", 0, 0, false, -1, false,
+                List.of(Option.choice("shape", "Shape", Extras.CROSSHAIRS), new Option("size", "Size", 3, 20, 1, 7), new Option("gap", "Gap", 0, 10, 1, 3)), null);
+        add(r, "perf.distance", Category.CUSTOM, "Dynamic render distance", "Lowers render distance when FPS drops, raises it back after", 0, 0, false, -1, false,
+                List.of(new Option("target", "Target FPS", 30, 240, 10, 60), new Option("min", "Lowest", 2, 16, 1, 6)), null);
+        add(r, "qol.autotool", Category.CUSTOM, "Auto Tool", "Picks your best tool while mining. Singleplayer only", 0, 0, false, -1, false,
+                List.of(), null);
         add(r, "custom.watermark", Category.CUSTOM, "Watermark", "Shows the VIBECLIENT name on screen", 0.82, 0.01, false, -1, false,
                 List.of(), mc -> "VIBECLIENT");
     }
