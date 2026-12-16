@@ -1,3 +1,5 @@
+# 2.1.0
+- Redesigned module menu: card grid with icons, glow, animated border and background
 # 2.0.0
 - Integrated module system: 22 modules in 6 categories
 - New module browser: search, categories, favorites, recents, per-module settings, keybinds, menu themes
