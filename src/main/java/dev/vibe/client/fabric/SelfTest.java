@@ -92,9 +92,9 @@ final class SelfTest {
                 var fov = mc.gameRenderer.getClass().getDeclaredMethod("getFov", net.minecraft.client.render.Camera.class, float.class, boolean.class);
                 fov.setAccessible(true);
                 Zoom.set(1);
-                double normal = (double) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true);
+                double normal = ((Number) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true)).doubleValue();
                 Zoom.set(4);
-                double zoomed = (double) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true);
+                double zoomed = ((Number) fov.invoke(mc.gameRenderer, mc.gameRenderer.getCamera(), 1f, true)).doubleValue();
                 Zoom.set(1);
                 check(Math.abs(zoomed - normal / 4) < 0.01, "zoom changes the real camera fov: " + normal + " -> " + zoomed);
             } catch (Exception e) { check(false, "zoom: " + e); }

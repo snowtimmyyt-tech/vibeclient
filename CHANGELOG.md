@@ -1,3 +1,6 @@
+# 2.2.0
+- Version selector: Minecraft 1.20.1, 1.20.4, 1.21.1 and 1.21.4, each with its own mods and worlds
+- Every supported version is tested in real Minecraft before a release
 # 2.1.0
 - Redesigned module menu: card grid with icons, glow, animated border and background
 # 2.0.0

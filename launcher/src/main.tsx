@@ -6,18 +6,24 @@ import './style.css';
 type Mod = { name: string; enabled: boolean; locked: boolean };
 type Hit = { project_id: string; title: string; description: string; author: string };
 
-function Home() {
+const VERSIONS = ['1.21.4', '1.21.1', '1.20.4', '1.20.1'];
+
+function Home({ version, setVersion }: { version: string; setVersion: (v: string) => void }) {
   const [status, setStatus] = useState('');
   const run = (cmd: string, ok: string) => async () => {
     setStatus('');
-    try { await invoke(cmd); setStatus(ok); } catch (e) { setStatus(String(e)); }
+    try { await invoke(cmd, { version }); setStatus(ok); } catch (e) { setStatus(String(e)); }
   };
   return (
     <div className="card">
       <h1>VIBE<span>CLIENT</span></h1>
       <p className="tag">YOUR GAME. YOUR VIBE.</p>
-      <button className="play" onClick={run('play', 'Opening Minecraft Launcher. Pick VIBECLIENT and press Play.')}>PLAY</button>
-      <p className="ver">Minecraft 1.21.1 · Fabric</p>
+      <button className="play" onClick={run('play', `Opening Minecraft Launcher. Pick VIBECLIENT ${version} and press Play.`)}>PLAY</button>
+      <label className="ver">Minecraft
+        <select value={version} onChange={e => { setVersion(e.target.value); setStatus(''); }}>
+          {VERSIONS.map(v => <option key={v}>{v}</option>)}
+        </select>
+        Fabric</label>
       <div className="row">
         <button onClick={run('open_mods', '')}>Mods folder</button>
         <button onClick={run('open_logs', '')}>Logs folder</button>
@@ -27,7 +33,7 @@ function Home() {
   );
 }
 
-function Mods() {
+function Mods({ version }: { version: string }) {
   const [view, setView] = useState<'installed' | 'browse'>('installed');
   const [mods, setMods] = useState<Mod[]>([]);
   const [hits, setHits] = useState<Hit[]>([]);
@@ -37,18 +43,18 @@ function Mods() {
   const [confirm, setConfirm] = useState('');
 
   const refresh = useCallback(() =>
-    invoke<Mod[]>('list_mods').then(setMods).catch(e => setStatus(String(e))), []);
+    invoke<Mod[]>('list_mods', { version }).then(setMods).catch(e => setStatus(String(e))), [version]);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
     if (view !== 'browse') return;
     let stale = false;
     const t = setTimeout(() => {
-      invoke<Hit[]>('search_mods', { query })
+      invoke<Hit[]>('search_mods', { version, query })
         .then(h => { if (!stale) setHits(h); })
         .catch(e => { if (!stale) setStatus(String(e)); });
     }, 350);
     return () => { stale = true; clearTimeout(t); };
-  }, [view, query]);
+  }, [view, query, version]);
 
   const act = async (label: string, job: () => Promise<string>) => {
     setBusy(label); setStatus(''); setConfirm('');
@@ -69,10 +75,10 @@ function Mods() {
             <div className="info"><b className={m.enabled ? '' : 'dim'}>{m.name.replace(/\.jar$/, '')}</b></div>
             {m.locked ? <small>Required</small> : <>
               <button className="small" disabled={!!busy} onClick={() => confirm === m.name
-                ? act(m.name, async () => { await invoke('remove_mod', { name: m.name }); return 'Uninstalled. A copy is in .vibeclient\\removed-mods'; })
+                ? act(m.name, async () => { await invoke('remove_mod', { version, name: m.name }); return 'Uninstalled. A copy is in .vibeclient\\removed-mods'; })
                 : setConfirm(m.name)}>{confirm === m.name ? 'Sure?' : 'Uninstall'}</button>
               <button className={'switch' + (m.enabled ? ' on' : '')} disabled={!!busy} aria-label="Toggle mod"
-                onClick={() => act(m.name, async () => { await invoke('toggle_mod', { name: m.name, enabled: !m.enabled }); return 'Saved. Restart Minecraft to apply.'; })}><i /></button>
+                onClick={() => act(m.name, async () => { await invoke('toggle_mod', { version, name: m.name, enabled: !m.enabled }); return 'Saved. Restart Minecraft to apply.'; })}><i /></button>
             </>}
           </div>
         ))}
@@ -80,7 +86,7 @@ function Mods() {
           <div className="mod" key={h.project_id}>
             <div className="info"><b>{h.title}</b><span>{h.description}</span><small>by {h.author}</small></div>
             <button className="small get" disabled={!!busy} onClick={() => act(h.project_id, async () => {
-              const added = await invoke<string[]>('install_mod', { project: h.project_id });
+              const added = await invoke<string[]>('install_mod', { version, project: h.project_id });
               return added.length ? `Installed ${added.length} file${added.length > 1 ? 's' : ''}. Restart Minecraft to apply.` : 'Already installed.';
             })}>{busy === h.project_id ? 'Installing…' : 'Install'}</button>
           </div>
@@ -93,13 +99,21 @@ function Mods() {
 
 function App() {
   const [tab, setTab] = useState<'home' | 'mods'>('home');
+  const [version, setVersionState] = useState(() => {
+    try { const v = localStorage.getItem('version'); if (v && VERSIONS.includes(v)) return v; } catch {}
+    return '1.21.1';
+  });
+  const setVersion = (v: string) => {
+    setVersionState(v);
+    try { localStorage.setItem('version', v); } catch {}
+  };
   return (
     <main>
       <nav>
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>Home</button>
         <button className={tab === 'mods' ? 'on' : ''} onClick={() => setTab('mods')}>Mods</button>
       </nav>
-      {tab === 'home' ? <Home /> : <Mods />}
+      {tab === 'home' ? <Home version={version} setVersion={setVersion} /> : <Mods key={version} version={version} />}
       <footer>In game, press Right Shift for the mod menu</footer>
     </main>
   );

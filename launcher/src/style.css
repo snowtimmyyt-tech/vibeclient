@@ -41,3 +41,5 @@ button:disabled { opacity: .5; cursor: default }
 .switch.on i { transform: translateX(17px) }
 .wide .status { min-height: 26px; padding-top: 0 }
 footer { display: none }
+.ver { display: flex; justify-content: center; align-items: center; gap: 8px }
+select { font: inherit; font-size: 13px; color: #f5f3ff; padding: 6px 10px; border-radius: 10px; background: #1a0d2e; border: 1px solid #a78bfa55; outline: none; cursor: pointer }

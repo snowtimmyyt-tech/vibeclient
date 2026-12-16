@@ -3,7 +3,6 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha512};
 use std::{collections::HashSet, fs, io::Read, path::{Path, PathBuf}, time::Duration};
 
-const GAME: &str = "1.21.1";
 const API: &str = "https://api.modrinth.com/v2";
 const FABRIC_API_ID: &str = "P7dR8mSH"; // already shipped by the installer
 
@@ -69,8 +68,8 @@ fn get_json(req: ureq::Request) -> R<Value> {
     serde_json::from_str(&body).map_err(err)
 }
 
-pub fn search(query: &str) -> R<Value> {
-    let facets = json!([["categories:fabric"], [format!("versions:{GAME}")], ["project_type:mod"], ["client_side:required", "client_side:optional"]]).to_string();
+pub fn search(game: &str, query: &str) -> R<Value> {
+    let facets = json!([["categories:fabric"], [format!("versions:{game}")], ["project_type:mod"], ["client_side:required", "client_side:optional"]]).to_string();
     let v = get_json(get(&format!("{API}/search")).query("query", query).query("limit", "20").query("facets", &facets))?;
     Ok(v["hits"].clone())
 }
@@ -86,7 +85,7 @@ fn id_ok(id: &str) -> R<&str> {
 
 /// Installs a project and its required dependencies. Everything is downloaded
 /// and hash-checked before any file is written. Returns the new file names.
-pub fn install(dir: &Path, project: &str) -> R<Vec<String>> {
+pub fn install(dir: &Path, game: &str, project: &str) -> R<Vec<String>> {
     fs::create_dir_all(dir).map_err(err)?;
     let mut manifest: Value = fs::read_to_string(manifest_path(dir)).ok()
         .and_then(|s| serde_json::from_str(&s).ok()).filter(Value::is_object).unwrap_or(json!({}));
@@ -99,10 +98,10 @@ pub fn install(dir: &Path, project: &str) -> R<Vec<String>> {
             if dir.join(f).exists() || dir.join(format!("{f}.disabled")).exists() { continue; }
         }
         let versions = get_json(get(&format!("{API}/project/{}/version", id_ok(&id)?))
-            .query("loaders", r#"["fabric"]"#).query("game_versions", &json!([GAME]).to_string()))?;
+            .query("loaders", r#"["fabric"]"#).query("game_versions", &json!([game]).to_string()))?;
         let list = versions.as_array().ok_or("Unexpected reply from Modrinth")?;
         let v = list.iter().find(|v| v["version_type"] == "release").or(list.first())
-            .ok_or(format!("No Fabric {GAME} version of {id}"))?;
+            .ok_or(format!("No Fabric {game} version of {id}"))?;
         for d in v["dependencies"].as_array().into_iter().flatten() {
             if d["dependency_type"] == "required" {
                 if let Some(p) = d["project_id"].as_str() { queue.push(p.to_string()); }
@@ -164,10 +163,10 @@ mod tests {
 
     #[test]
     fn live_search_and_install_with_dependencies() {
-        assert!(!search("sodium").unwrap().as_array().unwrap().is_empty());
+        assert!(!search("1.21.1", "sodium").unwrap().as_array().unwrap().is_empty());
         let d = temp("live");
-        let added = install(&d, "modmenu").unwrap();
+        let added = install(&d, "1.21.1", "modmenu").unwrap();
         assert!(added.len() >= 2, "expected Mod Menu plus a dependency, got {added:?}");
-        assert!(install(&d, "modmenu").unwrap().iter().all(|f| !added.contains(f)));
+        assert!(install(&d, "1.21.1", "modmenu").unwrap().iter().all(|f| !added.contains(f)));
     }
 }
