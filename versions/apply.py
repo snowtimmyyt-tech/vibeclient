@@ -92,3 +92,8 @@ if ver >= (1, 21, 9):
     public void removed() {''')
 if ver >= (1, 21, 11):
     sub(test, 'import net.minecraft.world.GameRules;', 'import net.minecraft.world.rule.GameRules;')
+if ver >= (1, 21, 11):
+    import glob
+    for f in glob.glob(F + '*.java'):
+        s = open(f).read()
+        open(f, 'w').write(s.replace('PositionedSoundInstance.master(', 'PositionedSoundInstance.ui('))
