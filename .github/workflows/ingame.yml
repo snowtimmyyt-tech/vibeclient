@@ -24,7 +24,7 @@ jobs:
         run: |
           for f in run/screenshots/0[2-4]*.png; do
             [ -f "$f" ] || continue
-            echo "SHOT $(basename "$f" .png) $(convert "$f" -resize 640x -quality 55 jpg:- | base64 -w0)"
+            echo "SHOT $(basename "$f" .png) $(convert "$f" -resize 854x -quality 72 jpg:- | base64 -w0)"
           done
       - uses: actions/upload-artifact@v4
         if: always()

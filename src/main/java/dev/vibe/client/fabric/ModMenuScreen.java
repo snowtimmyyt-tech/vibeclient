@@ -7,6 +7,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -17,7 +20,7 @@ import java.util.*;
 
 /** Module browser: search, categories, favorites, recents and a settings panel per module. */
 public final class ModMenuScreen extends Screen {
-    private static final int W = 400, H = 226, SIDE = 92, ROW = 30;
+    private static final int W = 416, H = 228, SIDE = 98;
     private static final int[] THEMES = {0xFF8B5CF6, 0xFFD946EF, 0xFF3B82F6, 0xFF10B981, 0xFFEF4444};
     private static final int[] COLORS = {0xFFD946EF, 0xFF8B5CF6, 0xFFFFFFFF, 0xFF38BDF8, 0xFF34D399, 0xFFFBBF24, 0xFFF87171};
 
@@ -67,108 +70,198 @@ public final class ModMenuScreen extends Screen {
         return out;
     }
 
+    private final long openedAt = System.currentTimeMillis();
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         hits.clear();
-        int x = (width - W) / 2, y = (height - H) / 2, accent = accent();
-        ctx.fill(0, 0, width, height, 0x90000000);
-        ctx.fill(x, y, x + W, y + H, 0xF00D0716);
-        ctx.drawBorder(x, y, W, H, withAlpha(accent, 0x70));
-        ctx.fill(x + SIDE, y + 1, x + SIDE + 1, y + H - 1, 0x20FFFFFF);
-        ctx.drawTextWithShadow(textRenderer, "VIBECLIENT", x + 14, y + 12, accent);
+        long now = System.currentTimeMillis();
+        float open = Math.min(1f, (now - openedAt) / 280f);
+        open = 1 - (1 - open) * (1 - open) * (1 - open);
+        int x = (width - W) / 2, y = (height - H) / 2 + Math.round((1 - open) * 18), accent = accent();
+        int hot = mix(accent, 0xFFEC4899, 0.55f);
+
+        ctx.fillGradient(0, 0, width, height, withAlpha(0xFF05010D, (int) (0xA8 * open)), withAlpha(mix(accent, 0xFF000000, 0.72f), (int) (0xC8 * open)));
+        // drifting sparks behind the panel
+        for (int i = 0; i < 34; i++) {
+            double speed = 0.006 + (i % 5) * 0.003;
+            int sx = (int) ((i * 97.3 + Math.sin(now / 1400.0 + i) * 9 + width) % width);
+            int sy = (int) (height - ((now * speed + i * 53.7) % height));
+            int size = i % 7 == 0 ? 2 : 1;
+            int alpha = (int) ((70 + 60 * Math.sin(now / 500.0 + i * 2)) * open);
+            ctx.fill(sx, sy, sx + size, sy + size, withAlpha(i % 2 == 0 ? accent : hot, alpha));
+        }
+
+        // outer glow, then a border whose colors breathe between accent and magenta
+        for (int i = 6; i >= 1; i--)
+            round(ctx, x - i, y - i, W + 2 * i, H + 2 * i, 7 + i, withAlpha(accent, 7 + (6 - i) * 3));
+        float wave = (float) (0.5 + 0.5 * Math.sin(now / 900.0));
+        round(ctx, x - 1, y - 1, W + 2, H + 2, 8, mix(accent, hot, wave));
+        round(ctx, x, y, W, H, 7, 0xF50B0613);
+        round(ctx, x + 4, y + 4, SIDE - 6, H - 8, 5, 0x12FFFFFF);
+
+        ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
+        wordmark(ctx, x + 27, y + 9, now, accent, hot);
+        ctx.drawText(textRenderer, "v2.1", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
-            int ty = y + 34 + i * 20;
+            int ty = y + 35 + i * 20;
             boolean on = search.isEmpty() && selected == null && t.equals(tab);
-            if (on) ctx.fill(x + 6, ty, x + SIDE - 6, ty + 17, withAlpha(accent, 0xC0));
-            else if (inside(mx, my, x + 6, ty, SIDE - 12, 17)) ctx.fill(x + 6, ty, x + SIDE - 6, ty + 17, 0x20FFFFFF);
-            ctx.drawTextWithShadow(textRenderer, t, x + 12, ty + 5, on ? 0xFFFFFFFF : 0xFFC4B5D9);
-            hits.add(new Hit("tab:" + t, x + 6, ty, SIDE - 12, 17, () -> {
+            if (on) {
+                round(ctx, x + 7, ty, SIDE - 12, 17, 4, withAlpha(accent, 0x55));
+                round(ctx, x + 7, ty + 3, 3, 11, 1, hot);
+            } else if (inside(mx, my, x + 7, ty, SIDE - 12, 17)) round(ctx, x + 7, ty, SIDE - 12, 17, 4, 0x16FFFFFF);
+            ctx.drawTextWithShadow(textRenderer, t, x + 15, ty + 5, on ? 0xFFFFFFFF : 0xFFAFA0C4);
+            hits.add(new Hit("tab:" + t, x + 7, ty, SIDE - 12, 17, () -> {
                 tab = t; search = ""; selected = null; scroll = 0; binding = false; notice = "";
             }));
         }
 
-        int px = x + SIDE + 10, pw = W - SIDE - 20;
-        if (selected == null) renderList(ctx, mx, my, px, y, pw, accent);
+        int px = x + SIDE + 6, pw = W - SIDE - 14;
+        if (selected == null) renderList(ctx, mx, my, px, y, pw, accent, hot);
         else renderSettings(ctx, px, y, pw, accent, selected);
     }
 
-    private void renderList(DrawContext ctx, int mx, int my, int px, int y, int pw, int accent) {
-        ctx.fill(px, y + 8, px + pw, y + 26, 0x50000000);
-        ctx.drawBorder(px, y + 8, pw, 18, search.isEmpty() ? 0x25FFFFFF : withAlpha(accent, 0xA0));
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Type to search..." : search + "_", px + 7, y + 13,
-                search.isEmpty() ? 0xFF7C6F99 : 0xFFFFFFFF);
+    private void wordmark(DrawContext ctx, int tx, int ty, long now, int accent, int hot) {
+        String word = "VIBE";
+        for (int i = 0; i < word.length(); i++) {
+            String ch = word.substring(i, i + 1);
+            float w = (float) (0.5 + 0.5 * Math.sin(now / 450.0 - i * 0.8));
+            ctx.drawTextWithShadow(textRenderer, ch, tx, ty, mix(accent, hot, w));
+            tx += textRenderer.getWidth(ch);
+        }
+        ctx.drawTextWithShadow(textRenderer, "CLIENT", tx, ty, 0xFFFFFFFF);
+    }
+
+    private static Item icon(Module m) {
+        return switch (m.id()) {
+            case "hud.fps" -> Items.REDSTONE;
+            case "hud.coords" -> Items.FILLED_MAP;
+            case "hud.clock" -> Items.CLOCK;
+            case "hud.memory" -> Items.COMPARATOR;
+            case "hud.direction" -> Items.COMPASS;
+            case "survival.biome" -> Items.OAK_SAPLING;
+            case "survival.day" -> Items.SUNFLOWER;
+            case "survival.speed" -> Items.FEATHER;
+            case "pvp.cps" -> Items.IRON_SWORD;
+            case "pvp.keys" -> Items.LEVER;
+            case "pvp.armor" -> Items.DIAMOND_CHESTPLATE;
+            case "pvp.potions" -> Items.BREWING_STAND;
+            case "survival.tool" -> Items.DIAMOND_PICKAXE;
+            case "visual.zoom" -> Items.SPYGLASS;
+            case "visual.crosshair" -> Items.TARGET;
+            case "hud.server" -> Items.BEACON;
+            case "pvp.ping" -> Items.ENDER_PEARL;
+            case "multiplayer.players" -> Items.PLAYER_HEAD;
+            case "chat.mention" -> Items.BELL;
+            case "chat.counter" -> Items.WRITABLE_BOOK;
+            case "custom.theme" -> Items.MAGENTA_DYE;
+            default -> Items.NETHER_STAR;
+        };
+    }
+
+    private void renderList(DrawContext ctx, int mx, int my, int px, int y, int pw, int accent, int hot) {
+        round(ctx, px, y + 7, pw, 19, 6, search.isEmpty() ? 0x1CFFFFFF : withAlpha(accent, 0x90));
+        round(ctx, px + 1, y + 8, pw - 2, 17, 5, 0xF0120A1E);
+        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Search modules..." : search + "_", px + 9, y + 13,
+                search.isEmpty() ? 0xFF6F617F : 0xFFFFFFFF);
 
         List<Module> list = shown();
-        int top = y + 32, visible = 6;
-        scroll = Math.max(0, Math.min(scroll, list.size() - visible));
+        int cols = 3, gap = 5, cw = (pw - gap * (cols - 1)) / cols, ch = 93, top = y + 31;
+        int rows = (list.size() + cols - 1) / cols;
+        scroll = Math.max(0, Math.min(scroll, rows - 2));
         if (list.isEmpty())
-            ctx.drawTextWithShadow(textRenderer, tab.equals("Favorites") && search.isEmpty() ? "Star a module to see it here" : "No modules here yet", px + 7, top + 10, 0xFF7C6F99);
-        for (int i = scroll; i < Math.min(list.size(), scroll + visible); i++) {
+            ctx.drawTextWithShadow(textRenderer, tab.equals("Favorites") && search.isEmpty() ? "Star a module to see it here" : "No modules here yet", px + 9, top + 12, 0xFF6F617F);
+        for (int i = scroll * cols; i < Math.min(list.size(), (scroll + 2) * cols); i++) {
             Module m = list.get(i);
             FeatureConfig c = config.get(m);
-            int ry = top + (i - scroll) * (ROW + 2);
-            boolean hover = inside(mx, my, px, ry, pw, ROW);
-            ctx.fill(px, ry, px + pw, ry + ROW, hover ? withAlpha(accent, 0x28) : 0x14FFFFFF);
-            ctx.drawTextWithShadow(textRenderer, m.name(), px + 8, ry + 5, c.enabled ? 0xFFFFFFFF : 0xFF9A8FB0);
-            String desc = textRenderer.trimToWidth(m.description(), pw - 112);
-            ctx.drawText(textRenderer, desc, px + 8, ry + 17, 0xFF7C6F99, false);
-
-            int sx = px + pw - 38, sy = ry + 8;
+            int j = i - scroll * cols, cx = px + (j % cols) * (cw + gap), cy = top + (j / cols) * (ch + gap);
+            boolean hover = inside(mx, my, cx, cy, cw, ch);
             float t = anim.getOrDefault(m.id(), c.enabled ? 1f : 0f);
             t += ((c.enabled ? 1f : 0f) - t) * 0.25f;
             anim.put(m.id(), t);
-            ctx.fill(sx, sy, sx + 30, sy + 14, 0xFF3A3147);
-            ctx.fill(sx, sy, sx + 30, sy + 14, withAlpha(accent, (int) (t * 255)));
+
+            if (t > 0.05f) round(ctx, cx - 1, cy - 1, cw + 2, ch + 2, 7, withAlpha(mix(accent, hot, t), (int) (t * 190)));
+            round(ctx, cx, cy, cw, ch, 6, hover ? 0xFF1E1130 : 0xFF150C22);
+            round(ctx, cx + 2, cy + 2, cw - 4, 47, 5, withAlpha(accent, (int) (14 + t * 42) + (hover ? 14 : 0)));
+
+            var mat = ctx.getMatrices();
+            mat.push();
+            float bob = hover ? (float) Math.sin(System.currentTimeMillis() / 260.0) * 1.5f : 0;
+            mat.translate(cx + cw / 2f - 14, cy + 11 + bob, 0);
+            mat.scale(1.75f, 1.75f, 1);
+            ctx.drawItem(new ItemStack(icon(m)), 0, 0);
+            mat.pop();
+
+            ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(m.name(), cw - 6), cx + cw / 2, cy + 55, c.enabled ? 0xFFFFFFFF : 0xFFA294B5);
+
+            int fx = cx + cw - 15;
+            ctx.drawTextWithShadow(textRenderer, "★", fx + 3, cy + 6, c.favorite ? 0xFFFBBF24 : hover ? 0xFF75667F : 0xFF443750);
+            hits.add(new Hit("star:" + m.id(), fx, cy + 3, 14, 14, () -> c.favorite = !c.favorite));
+
+            int gx = cx + 5, gy = cy + 71, sx = cx + cw - 35;
+            int ew = sx - gx - 4;
+            round(ctx, gx, gy, ew, 16, 5, inside(mx, my, gx, gy, ew, 16) ? 0x38FFFFFF : 0x1CFFFFFF);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Edit", gx + ew / 2, gy + 4, 0xFFD6C9E8);
+            hits.add(new Hit("edit:" + m.id(), gx, gy, ew, 16, () -> { selected = m; notice = ""; }));
+
+            round(ctx, sx, gy + 1, 30, 14, 7, mix(0xFF332A40, accent, t));
             int knob = sx + 2 + Math.round(t * 16);
-            ctx.fill(knob, sy + 2, knob + 10, sy + 12, 0xFFFFFFFF);
-            hits.add(new Hit("toggle:" + m.id(), sx, sy, 30, 14, () -> {
+            round(ctx, knob, gy + 3, 10, 10, 5, 0xFFFFFFFF);
+            hits.add(new Hit("toggle:" + m.id(), sx, gy + 1, 30, 14, () -> {
                 c.enabled = !c.enabled;
                 c.lastUsed = System.currentTimeMillis();
             }));
 
-            int gx = sx - 48;
-            ctx.fill(gx, sy, gx + 42, sy + 14, 0x25FFFFFF);
-            ctx.drawCenteredTextWithShadow(textRenderer, "Edit", gx + 21, sy + 3, 0xFFC4B5D9);
-            hits.add(new Hit("edit:" + m.id(), gx, sy, 42, 14, () -> { selected = m; notice = ""; }));
-
-            int fx = gx - 18;
-            ctx.drawTextWithShadow(textRenderer, "★", fx + 3, sy + 3, c.favorite ? 0xFFFBBF24 : 0xFF4B4158);
-            hits.add(new Hit("star:" + m.id(), fx, sy, 15, 14, () -> c.favorite = !c.favorite));
+            if (hover) {
+                String d = m.description();
+                int tw = textRenderer.getWidth(d) + 14, ttx = (width - tw) / 2, tty = y + H + 6;
+                if (tty + 16 <= height) {
+                    round(ctx, ttx, tty, tw, 15, 5, 0xE00B0613);
+                    ctx.drawTextWithShadow(textRenderer, d, ttx + 7, tty + 4, 0xFFE9D5FF);
+                }
+            }
+        }
+        if (rows > 2) {
+            int track = 2 * ch + gap, bar = Math.max(16, track * 2 / rows);
+            int by = top + (track - bar) * scroll / (rows - 2);
+            round(ctx, px + pw + 2, by, 3, bar, 1, withAlpha(accent, 0xB0));
         }
     }
 
     private void renderSettings(DrawContext ctx, int px, int y, int pw, int accent, Module m) {
         FeatureConfig c = config.get(m);
+        round(ctx, px, y + 30, pw, H - 61, 6, 0x0EFFFFFF);
         button(ctx, "back", "< Back", px, y + 8, 50, () -> { selected = null; binding = false; notice = ""; });
-        ctx.drawTextWithShadow(textRenderer, m.name(), px + 58, y + 12, 0xFFFFFFFF);
-        ctx.drawText(textRenderer, textRenderer.trimToWidth(m.description(), pw), px, y + 32, 0xFF9A8FB0, false);
-        int ry = y + 48;
+        ctx.drawItem(new ItemStack(icon(m)), px + 57, y + 8);
+        ctx.drawTextWithShadow(textRenderer, m.name(), px + 78, y + 12, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, textRenderer.trimToWidth(m.description(), pw - 16), px + 8, y + 37, 0xFF9A8FB0, false);
+        int ry = y + 54, lx = px + 8;
 
-        ctx.drawTextWithShadow(textRenderer, m.holdKey() ? "Hold key" : "Toggle key", px, ry + 3, 0xFFC4B5D9);
+        ctx.drawTextWithShadow(textRenderer, m.holdKey() ? "Hold key" : "Toggle key", lx, ry + 4, 0xFFC4B5D9);
         String keyLabel = binding ? "Press a key..." : c.key < 0 ? "Not set"
                 : InputUtil.Type.KEYSYM.createFromCode(c.key).getLocalizedText().getString();
-        button(ctx, "bind", keyLabel, px + 92, ry, 110, () -> { binding = true; notice = "Esc cancels, Delete clears"; });
-        ry += 22;
+        button(ctx, "bind", keyLabel, lx + 92, ry, 110, () -> { binding = true; notice = "Esc cancels, Delete clears"; });
+        ry += 23;
 
         if (m.text() != null || m.id().equals("visual.crosshair")) {
-            ctx.drawTextWithShadow(textRenderer, "Color", px, ry + 3, 0xFFC4B5D9);
+            ctx.drawTextWithShadow(textRenderer, "Color", lx, ry + 3, 0xFFC4B5D9);
             for (int i = 0; i < COLORS.length; i++) {
-                int color = COLORS[i], sx = px + 92 + i * 18;
-                ctx.fill(sx, ry, sx + 14, ry + 14, color);
-                if (color == c.color) ctx.drawBorder(sx - 2, ry - 2, 18, 18, 0xFFFFFFFF);
-                hits.add(new Hit("color:" + i, sx, ry, 14, 14, () -> c.color = color));
+                int color = COLORS[i], sx = lx + 92 + i * 19;
+                if (color == c.color) round(ctx, sx - 2, ry - 2, 19, 19, 9, 0xFFFFFFFF);
+                round(ctx, sx, ry, 15, 15, 7, color);
+                hits.add(new Hit("color:" + i, sx, ry, 15, 15, () -> c.color = color));
             }
-            ry += 22;
+            ry += 23;
         }
         if (m.text() != null) {
-            ry = stepper(ctx, "scale", "Size", c.scale, 0.5, 4, 0.25, px, ry, v -> c.scale = v);
-            ry = stepper(ctx, "x", "Position X", c.x, 0, 1, 0.05, px, ry, v -> c.x = v);
-            ry = stepper(ctx, "y", "Position Y", c.y, 0, 1, 0.04, px, ry, v -> c.y = v);
+            ry = stepper(ctx, "scale", "Size", c.scale, 0.5, 4, 0.25, lx, ry, v -> c.scale = v);
+            ry = stepper(ctx, "x", "Position X", c.x, 0, 1, 0.05, lx, ry, v -> c.x = v);
+            ry = stepper(ctx, "y", "Position Y", c.y, 0, 1, 0.04, lx, ry, v -> c.y = v);
         }
         for (Module.Option o : m.options())
-            ry = stepper(ctx, o.key(), o.label(), m.option(c, o.key()), o.min(), o.max(), o.step(), px, ry, v -> c.options.put(o.key(), v));
+            ry = stepper(ctx, o.key(), o.label(), m.option(c, o.key()), o.min(), o.max(), o.step(), lx, ry, v -> c.options.put(o.key(), v));
 
         button(ctx, "reset", "Reset", px, y + H - 24, 50, () -> {
             FeatureConfig d = m.defaults();
@@ -180,17 +273,37 @@ public final class ModMenuScreen extends Screen {
 
     private int stepper(DrawContext ctx, String id, String label, double value, double min, double max, double step,
                         int px, int ry, java.util.function.DoubleConsumer set) {
-        ctx.drawTextWithShadow(textRenderer, label, px, ry + 3, 0xFFC4B5D9);
+        ctx.drawTextWithShadow(textRenderer, label, px, ry + 4, 0xFFC4B5D9);
         button(ctx, id + "-", "-", px + 92, ry, 20, () -> set.accept(Math.max(min, value - step)));
-        ctx.drawCenteredTextWithShadow(textRenderer, String.format(Locale.ROOT, "%.2f", value), px + 147, ry + 3, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, String.format(Locale.ROOT, "%.2f", value), px + 147, ry + 4, 0xFFFFFFFF);
         button(ctx, id + "+", "+", px + 182, ry, 20, () -> set.accept(Math.min(max, value + step)));
         return ry + 20;
     }
 
     private void button(DrawContext ctx, String id, String label, int bx, int by, int bw, Runnable action) {
-        ctx.fill(bx, by, bx + bw, by + 16, 0x28FFFFFF);
+        round(ctx, bx, by, bw, 16, 5, withAlpha(accent(), 0x48));
         ctx.drawCenteredTextWithShadow(textRenderer, label, bx + bw / 2, by + 4, 0xFFF5F3FF);
         hits.add(new Hit(id, bx, by, bw, 16, action));
+    }
+
+    private static void round(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        r = Math.min(r, Math.min(w, h) / 2);
+        ctx.fill(x, y + r, x + w, y + h - r, color);
+        for (int i = 0; i < r; i++) {
+            double d = r - i - 0.5;
+            int in = (int) Math.round(r - Math.sqrt(r * r - d * d));
+            ctx.fill(x + in, y + i, x + w - in, y + i + 1, color);
+            ctx.fill(x + in, y + h - i - 1, x + w - in, y + h - i, color);
+        }
+    }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int s = 0; s < 32; s += 8) {
+            int ca = (a >>> s) & 0xFF, cb = (b >>> s) & 0xFF;
+            out |= (Math.round(ca + (cb - ca) * t) & 0xFF) << s;
+        }
+        return out;
     }
 
     private static int withAlpha(int color, int alpha) { return (color & 0xFFFFFF) | (alpha << 24); }
