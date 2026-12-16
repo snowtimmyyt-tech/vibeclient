@@ -28,11 +28,12 @@ if java == 17:
     open(b, 'w').write(t.replace('options.release = 21', 'options.release = 17').replace('VERSION_21', 'VERSION_17'))
     sub('src/main/resources/vibeclient.mixins.json', 'JAVA_21', 'JAVA_17')
 F = 'src/main/java/dev/vibe/client/fabric/'
-if mc in ('1.20.1', '1.20.4'):
+if mc == '1.20.1':
     sub(F + 'SelfTest.java', 'WorldPresets::createDemoOptions, mc.currentScreen);', 'WorldPresets::createDemoOptions);')
 if mc == '1.20.1':
     sub(F + 'ModMenuScreen.java', 'mouseScrolled(double mx, double my, double horizontal, double vertical)', 'mouseScrolled(double mx, double my, double vertical)')
 if mc == '1.21.4':
+    sub(F + 'SelfTest.java', 'new GameRules()', 'new GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES)')
     x = F + 'mixin/GameRendererMixin.java'
     sub(x, 'CallbackInfoReturnable<Double>', 'CallbackInfoReturnable<Float>')
     sub(x, 'Zoom.apply(cir.getReturnValue())', '(float) Zoom.apply(cir.getReturnValue())')
