@@ -57,7 +57,11 @@ if ver >= (1, 21, 6):
 if ver >= (1, 21, 6):
     sub(test, 'name + ".png", mc.getFramebuffer()', 'mc.getFramebuffer()')
 if ver >= (1, 21, 9):
-    sub('build.gradle', "version '1.10.5'", "version '1.11.8'")
+    sub('build.gradle', "version '1.10.5'", "version '1.13.6'" if ver >= (1, 21, 11) else "version '1.11.8'")
+    if ver >= (1, 21, 11):
+        w = 'gradle/wrapper/gradle-wrapper.properties'
+        t = open(w).read()
+        open(w, 'w').write(re.sub(r'gradle-[0-9.]+-(bin|all)', 'gradle-9.2.0-bin', t))
     sub(main, 'sender.getId()', 'sender.id()')
     sub(main, 'InputUtil.isKeyPressed(mc.getWindow().getHandle(), c.key)', 'InputUtil.isKeyPressed(mc.getWindow(), c.key)')
     ident = 'net.minecraft.util.Identifier.of("vibeclient", "main")'

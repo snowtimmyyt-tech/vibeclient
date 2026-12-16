@@ -75,7 +75,10 @@ final class SelfTest {
 
     private void command(MinecraftClient mc, String cmd) {
         var server = mc.getServer();
-        server.execute(() -> server.getCommandManager().executeWithPrefix(server.getCommandSource(), cmd));
+        server.execute(() -> {
+            try { server.getCommandManager().getDispatcher().execute(cmd, server.getCommandSource()); }
+            catch (Exception e) { e.printStackTrace(); }
+        });
     }
 
     private net.minecraft.entity.passive.PigEntity pig(MinecraftClient mc) {
