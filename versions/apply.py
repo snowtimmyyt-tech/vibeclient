@@ -31,8 +31,9 @@ if java == 17:
     sub('src/main/resources/vibeclient.mixins.json', 'JAVA_21', 'JAVA_17')
 F = 'src/main/java/dev/vibe/client/fabric/'
 menu, test, main = F + 'ModMenuScreen.java', F + 'SelfTest.java', F + 'VibeClient.java'
-if ver <= (1, 20, 1):
+if ver <= (1, 20, 2):
     sub(test, 'WorldPresets::createDemoOptions, mc.currentScreen);', 'WorldPresets::createDemoOptions);')
+if ver <= (1, 20, 1):
     sub(menu, 'mouseScrolled(double mx, double my, double horizontal, double vertical)', 'mouseScrolled(double mx, double my, double vertical)')
 if ver >= (1, 21, 2):
     sub(test, 'new GameRules()', 'new GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES)')
@@ -53,7 +54,10 @@ if ver >= (1, 21, 6):
     sub(main, 'matrices.scale((float) c.scale, (float) c.scale, 1);', 'matrices.scale((float) c.scale, (float) c.scale);')
     sub(menu, 'mat.translate(cx + cw / 2f - 14, cy + 11 + bob, 0);', 'mat.translate(cx + cw / 2f - 14, cy + 11 + bob);')
     sub(menu, 'mat.scale(1.75f, 1.75f, 1);', 'mat.scale(1.75f, 1.75f);')
+if ver >= (1, 21, 6):
+    sub(test, 'name + ".png", mc.getFramebuffer()', 'mc.getFramebuffer()')
 if ver >= (1, 21, 9):
+    sub('build.gradle', "version '1.10.5'", "version '1.11.8'")
     sub(main, 'sender.getId()', 'sender.id()')
     sub(main, 'InputUtil.isKeyPressed(mc.getWindow().getHandle(), c.key)', 'InputUtil.isKeyPressed(mc.getWindow(), c.key)')
     ident = 'net.minecraft.util.Identifier.of("vibeclient", "main")'

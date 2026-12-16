@@ -75,7 +75,7 @@ final class Effects {
 
     private void burst(MinecraftClient mc, LivingEntity e, ParticleEffect p, int count, double speed) {
         for (int i = 0; i < count; i++)
-            mc.world.addParticle(p,
+            mc.particleManager.addParticle(p,
                     e.getX() + (random.nextDouble() - 0.5) * e.getWidth(),
                     e.getY() + random.nextDouble() * e.getHeight(),
                     e.getZ() + (random.nextDouble() - 0.5) * e.getWidth(),
