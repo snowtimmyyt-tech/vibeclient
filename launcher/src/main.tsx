@@ -97,6 +97,30 @@ function Mods({ version }: { version: string }) {
   );
 }
 
+const LAND = [3,3,4,5,5,4,3,2,2,3,4,6,7,7,6,4,3,3,2,2,3,5,6,5,4,4,3,2,3,4,5,4,3,3,4,5,6,6,5,4];
+
+function Scene() {
+  return (
+    <div className="scene" aria-hidden="true">
+      <div className="aura a" /><div className="aura b" /><div className="moon" />
+      {Array.from({ length: 38 }, (_, i) => (
+        <i key={i} className="star" style={{ left: `${(i * 37.7) % 100}%`, top: `${(i * 23.3) % 62}%`, animationDelay: `${(i % 7) * 0.45}s` }} />
+      ))}
+      {Array.from({ length: 12 }, (_, i) => (
+        <i key={'s' + i} className="spark" style={{ left: `${(i * 8.6 + 3) % 100}%`, animationDelay: `-${(i * 1.7) % 9}s` }} />
+      ))}
+      <svg className="land" viewBox="0 0 40 7" preserveAspectRatio="none" shapeRendering="crispEdges">
+        {LAND.map((h, x) => (
+          <g key={x}>
+            <rect x={x} y={7 - h} width="1.02" height={h} fill={x % 3 ? '#14071f' : '#190926'} />
+            <rect x={x} y={7 - h} width="1.02" height="0.22" fill={x % 2 ? '#a21caf' : '#7e22ce'} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 function App() {
   const [tab, setTab] = useState<'home' | 'mods'>('home');
   const [version, setVersionState] = useState(() => {
@@ -109,12 +133,12 @@ function App() {
   };
   return (
     <main>
+      <Scene />
       <nav>
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>Home</button>
         <button className={tab === 'mods' ? 'on' : ''} onClick={() => setTab('mods')}>Mods</button>
       </nav>
       {tab === 'home' ? <Home version={version} setVersion={setVersion} /> : <Mods key={version} version={version} />}
-      <footer>In game, press Right Shift for the mod menu</footer>
     </main>
   );
 }

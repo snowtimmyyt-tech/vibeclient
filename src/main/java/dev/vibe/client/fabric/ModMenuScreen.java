@@ -104,7 +104,7 @@ public final class ModMenuScreen extends Screen {
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.5", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v2.6", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);

@@ -1,3 +1,5 @@
+# 2.6.0
+- New launcher look: pixel UI, block skyline, animated aura
 # 2.5.0
 - HUD Studio: drag and resize HUD elements
 - Profiles: Default, PvP, Survival, BedWars, SkyWars
