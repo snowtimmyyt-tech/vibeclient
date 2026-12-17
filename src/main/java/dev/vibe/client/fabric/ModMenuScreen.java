@@ -31,9 +31,12 @@ public final class ModMenuScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     String tab = "All", search = "";
     Module selected;
-    private boolean binding;
-    private String notice = "";
+    private Module bindTarget;
+    private boolean swallowChar, profilesPage;
+    private String notice = "", input = "", renaming, confirmDelete, view = "";
     private int scroll;
+    private long viewAt, closingAt;
+    private float tabY = -1;
 
     private record Hit(String id, int x, int y, int w, int h, Runnable action) {}
 
@@ -42,6 +45,20 @@ public final class ModMenuScreen extends Screen {
         this.modules = modules;
         this.config = config;
         for (Module.Category c : Module.Category.values()) tabs.add(c.label);
+        tabs.add("Keybinds");
+    }
+
+    private boolean animations() {
+        for (Module m : modules.all())
+            if (m.id().equals("custom.theme")) return m.option(config.get(m), "anims") == 0;
+        return true;
+    }
+
+    /** 0..1 eased progress of the current view's entrance, optionally delayed for staggering. */
+    private float enter(long now, int delayMs) {
+        if (!animations()) return 1;
+        float t = Math.max(0f, Math.min(1f, (now - viewAt - delayMs) / 220f));
+        return 1 - (1 - t) * (1 - t) * (1 - t);
     }
 
     int accent() {
@@ -78,6 +95,10 @@ public final class ModMenuScreen extends Screen {
         long now = System.currentTimeMillis();
         float open = Math.min(1f, (now - openedAt) / 280f);
         open = 1 - (1 - open) * (1 - open) * (1 - open);
+        if (!animations()) open = 1;
+        if (closingAt > 0) { float out = Math.min(1f, (now - closingAt) / 160f); open *= 1 - out * out; }
+        String key = profilesPage ? "profiles" : selected != null ? selected.id() : search.isEmpty() ? tab : "search";
+        if (!key.equals(view)) { view = key; viewAt = now; }
         int x = (width - W) / 2, y = (height - H) / 2 + Math.round((1 - open) * 18), accent = accent();
         int hot = mix(accent, 0xFFEC4899, 0.55f);
 
@@ -106,25 +127,117 @@ public final class ModMenuScreen extends Screen {
 
         ctx.drawItem(new ItemStack(Items.AMETHYST_SHARD), x + 8, y + 8);
         wordmark(ctx, x + 27, y + 9, now, accent, hot);
-        ctx.drawText(textRenderer, "v2.9", x + 27, y + 19, 0xFF6F617F, false);
+        ctx.drawText(textRenderer, "v3.0", x + 27, y + 19, 0xFF6F617F, false);
 
         for (int i = 0; i < tabs.size(); i++) {
             String t = tabs.get(i);
             int ty = y + 33 + i * 17;
-            boolean on = search.isEmpty() && selected == null && t.equals(tab);
+            boolean on = search.isEmpty() && selected == null && !profilesPage && t.equals(tab);
             if (on) {
-                round(ctx, x + 7, ty, SIDE - 12, 16, 4, withAlpha(accent, 0x55));
-                round(ctx, x + 7, ty + 3, 3, 11, 1, hot);
+                float target = i * 17;
+                tabY = tabY < 0 || !animations() ? target : tabY + (target - tabY) * 0.3f;
+                int hy = y + 33 + Math.round(tabY);
+                round(ctx, x + 7, hy, SIDE - 12, 16, 4, withAlpha(accent, 0x55));
+                round(ctx, x + 7, hy + 3, 3, 11, 1, hot);
             } else if (inside(mx, my, x + 7, ty, SIDE - 12, 16)) round(ctx, x + 7, ty, SIDE - 12, 16, 4, 0x16FFFFFF);
             ctx.drawTextWithShadow(textRenderer, t, x + 15, ty + 4, on ? 0xFFFFFFFF : 0xFFAFA0C4);
             hits.add(new Hit("tab:" + t, x + 7, ty, SIDE - 12, 16, () -> {
-                tab = t; search = ""; selected = null; scroll = 0; binding = false; notice = "";
+                tab = t; search = ""; selected = null; scroll = 0; bindTarget = null; notice = "";
+                profilesPage = false; renaming = null; confirmDelete = null; input = "";
             }));
         }
 
         int px = x + SIDE + 6, pw = W - SIDE - 14;
-        if (selected == null) renderList(ctx, mx, my, px, y, pw, accent, hot);
-        else renderSettings(ctx, px, y, pw, accent, selected);
+        if (profilesPage) renderProfiles(ctx, px + Math.round((1 - enter(now, 0)) * 14), y, pw, accent);
+        else if (selected != null) renderSettings(ctx, px + Math.round((1 - enter(now, 0)) * 14), y, pw, accent, selected);
+        else if (tab.equals("Keybinds")) renderKeybinds(ctx, px, y, pw, accent, now);
+        else renderList(ctx, mx, my, px, y, pw, accent, hot);
+    }
+
+    private static String keyName(int key) {
+        return key < 0 ? "Not set" : InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString();
+    }
+
+    private void searchBox(DrawContext ctx, int px, int y, int sw, int accent, String text, String placeholder) {
+        round(ctx, px, y, sw, 19, 6, 0x1CFFFFFF);
+        ring(ctx, px, y, sw, 19, 6, text.isEmpty() ? 0x38FFFFFF : withAlpha(accent, 0xC0));
+        ctx.drawTextWithShadow(textRenderer, text.isEmpty() ? placeholder : text + "_", px + 9, y + 6,
+                text.isEmpty() ? 0xFF6F617F : 0xFFFFFFFF);
+    }
+
+    private void renderKeybinds(DrawContext ctx, int px, int y, int pw, int accent, long now) {
+        searchBox(ctx, px, y + 7, pw, accent, search, "Search keybinds...");
+        String q = search.toLowerCase(Locale.ROOT);
+        List<Module> list = new ArrayList<>();
+        for (Module m : modules.all())
+            if (q.isEmpty() || m.name().toLowerCase(Locale.ROOT).contains(q)) list.add(m);
+        int visible = 9;
+        scroll = Math.max(0, Math.min(scroll, list.size() - visible));
+        for (int i = scroll; i < Math.min(list.size(), scroll + visible); i++) {
+            Module m = list.get(i);
+            FeatureConfig c = config.get(m);
+            int ry = y + 31 + (i - scroll) * 20 + Math.round((1 - enter(now, (i - scroll) * 25)) * 10);
+            round(ctx, px, ry, pw, 18, 5, 0x14FFFFFF);
+            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(m.name(), pw - 146), px + 8, ry + 5, c.key < 0 ? 0xFFA294B5 : 0xFFFFFFFF);
+            button(ctx, "bind:" + m.id(), bindTarget == m ? "Press a key..." : keyName(c.key), px + pw - 132, ry + 1, 106, () -> {
+                bindTarget = m; notice = "Esc cancels, Delete clears";
+            });
+            if (c.key >= 0)
+                button(ctx, "unbind:" + m.id(), "x", px + pw - 22, ry + 1, 20, () -> { c.key = -1; bindTarget = null; notice = ""; });
+        }
+        if (list.isEmpty()) ctx.drawTextWithShadow(textRenderer, "No modules match", px + 9, y + 43, 0xFF6F617F);
+        ctx.drawText(textRenderer, notice, px + 4, y + H - 16, accent, false);
+    }
+
+    private void renderProfiles(DrawContext ctx, int px, int y, int pw, int accent) {
+        button(ctx, "profiles:back", "< Back", px, y + 8, 50, () -> {
+            profilesPage = false; renaming = null; confirmDelete = null; input = ""; notice = ""; scroll = 0;
+        });
+        ctx.drawTextWithShadow(textRenderer, "Profiles", px + 60, y + 12, 0xFFFFFFFF);
+        List<String> all = config.profiles();
+        int visible = 7;
+        scroll = Math.max(0, Math.min(scroll, all.size() - visible));
+        for (int i = scroll; i < Math.min(all.size(), scroll + visible); i++) {
+            String name = all.get(i);
+            boolean active = name.equals(config.profile()), mine = !ConfigManager.PROFILES.contains(name);
+            int ry = y + 31 + (i - scroll) * 20, nw = mine ? pw - 122 : pw;
+            round(ctx, px, ry, nw, 17, 5, active ? withAlpha(accent, 0x60) : 0x14FFFFFF);
+            if (active) ring(ctx, px, ry, nw, 17, 5, withAlpha(accent, 0xD0));
+            ctx.drawTextWithShadow(textRenderer, name + (active ? "  (active)" : ""), px + 8, ry + 5, active ? 0xFFFFFFFF : 0xFFC4B5D9);
+            hits.add(new Hit("use:" + name, px, ry, nw, 17, () -> profileAction("Switched to " + name, () -> config.switchTo(name))));
+            if (mine) {
+                button(ctx, "rename:" + name, "Rename", px + pw - 118, ry, 60, () -> {
+                    renaming = name; input = ""; confirmDelete = null; notice = "Type the new name, then press Enter";
+                });
+                button(ctx, "delete:" + name, name.equals(confirmDelete) ? "Sure?" : "Delete", px + pw - 54, ry, 54, () -> {
+                    if (name.equals(confirmDelete)) { confirmDelete = null; renaming = null; profileAction("Deleted " + name, () -> config.delete(name)); }
+                    else { confirmDelete = name; notice = "Click again to delete " + name; }
+                });
+            }
+        }
+        searchBox(ctx, px, y + 176, pw - 62, accent, input, renaming == null ? "New profile name..." : "New name for " + renaming);
+        button(ctx, "profile:submit", renaming == null ? "Create" : "Save", px + pw - 58, y + 178, 58, this::submitProfile);
+        ctx.drawText(textRenderer, notice, px + 4, y + H - 20, accent, false);
+    }
+
+    private interface ProfileJob { void run() throws IOException; }
+
+    private void profileAction(String done, ProfileJob job) {
+        try { job.run(); notice = done; anim.clear(); }
+        catch (IllegalArgumentException e) { notice = e.getMessage(); }
+        catch (IOException e) {
+            LoggerFactory.getLogger("VIBECLIENT").error("Profile action failed", e);
+            notice = "Couldn't save that. Check the logs.";
+        }
+    }
+
+    private void submitProfile() {
+        String name = input.trim(), from = renaming;
+        String problem = config.problem(name, from);
+        if (problem != null) { notice = problem; return; }
+        input = ""; renaming = null; confirmDelete = null;
+        if (from == null) profileAction("Created " + name, () -> config.create(name));
+        else profileAction("Renamed to " + name, () -> config.rename(from, name));
     }
 
     private void aura(DrawContext ctx, int x, int y, long now, int accent, int hot, float open) {
@@ -211,11 +324,8 @@ public final class ModMenuScreen extends Screen {
 
     private void renderList(DrawContext ctx, int mx, int my, int px, int y, int pw, int accent, int hot) {
         int sw = pw - 140;
-        button(ctx, "profile", config.profile(), px + sw + 4, y + 8, 66, () -> {
-            List<String> all = ConfigManager.PROFILES;
-            try { config.switchTo(all.get((all.indexOf(config.profile()) + 1) % all.size())); }
-            catch (IOException e) { LoggerFactory.getLogger("VIBECLIENT").error("Could not switch profile", e); }
-            anim.clear();
+        button(ctx, "profile", textRenderer.trimToWidth(config.profile(), 60), px + sw + 4, y + 8, 66, () -> {
+            profilesPage = true; notice = ""; input = ""; scroll = 0;
         });
         button(ctx, "studio", "HUD Studio", px + sw + 74, y + 8, 66, () -> client.setScreen(new HudStudioScreen(modules, config)));
         round(ctx, px, y + 7, sw, 19, 6, 0x1CFFFFFF);
@@ -232,7 +342,8 @@ public final class ModMenuScreen extends Screen {
         for (int i = scroll * cols; i < Math.min(list.size(), (scroll + 2) * cols); i++) {
             Module m = list.get(i);
             FeatureConfig c = config.get(m);
-            int j = i - scroll * cols, cx = px + (j % cols) * (cw + gap), cy = top + (j / cols) * (ch + gap);
+            int j = i - scroll * cols, cx = px + (j % cols) * (cw + gap);
+            int cy = top + (j / cols) * (ch + gap) + Math.round((1 - enter(System.currentTimeMillis(), j * 35)) * 12);
             boolean hover = inside(mx, my, cx, cy, cw, ch);
             float t = anim.getOrDefault(m.id(), c.enabled ? 1f : 0f);
             t += ((c.enabled ? 1f : 0f) - t) * 0.25f;
@@ -290,16 +401,14 @@ public final class ModMenuScreen extends Screen {
     private void renderSettings(DrawContext ctx, int px, int y, int pw, int accent, Module m) {
         FeatureConfig c = config.get(m);
         round(ctx, px, y + 30, pw, H - 61, 6, 0x0EFFFFFF);
-        button(ctx, "back", "< Back", px, y + 8, 50, () -> { selected = null; binding = false; notice = ""; });
+        button(ctx, "back", "< Back", px, y + 8, 50, () -> { selected = null; bindTarget = null; notice = ""; });
         ctx.drawItem(new ItemStack(icon(m)), px + 57, y + 8);
         ctx.drawTextWithShadow(textRenderer, m.name(), px + 78, y + 12, 0xFFFFFFFF);
         ctx.drawText(textRenderer, textRenderer.trimToWidth(m.description(), pw - 16), px + 8, y + 37, 0xFF9A8FB0, false);
         int ry = y + 54, lx = px + 8;
 
         ctx.drawTextWithShadow(textRenderer, m.holdKey() ? "Hold key" : "Toggle key", lx, ry + 4, 0xFFC4B5D9);
-        String keyLabel = binding ? "Press a key..." : c.key < 0 ? "Not set"
-                : InputUtil.Type.KEYSYM.createFromCode(c.key).getLocalizedText().getString();
-        button(ctx, "bind", keyLabel, lx + 92, ry, 110, () -> { binding = true; notice = "Esc cancels, Delete clears"; });
+        button(ctx, "bind", bindTarget == m ? "Press a key..." : keyName(c.key), lx + 92, ry, 110, () -> { bindTarget = m; notice = "Esc cancels, Delete clears"; });
         ry += 23;
 
         if (m.text() != null || m.id().startsWith("visual.crosshair")) {
@@ -412,7 +521,7 @@ public final class ModMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button != 0) return false;
+        if (button != 0 || closingAt > 0) return false;
         for (Hit h : List.copyOf(hits)) {
             if (inside(mx, my, h.x, h.y, h.w, h.h)) {
                 h.action.run();
@@ -431,7 +540,13 @@ public final class ModMenuScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (selected == null && !binding && chr >= ' ' && search.length() < 32) {
+        if (swallowChar) { swallowChar = false; return true; }
+        if (bindTarget != null || closingAt > 0 || chr < ' ') return false;
+        if (profilesPage) {
+            if (input.length() < 16) input += chr;
+            return true;
+        }
+        if (selected == null && search.length() < 32) {
             search += chr; scroll = 0; return true;
         }
         return false;
@@ -439,19 +554,44 @@ public final class ModMenuScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (binding && selected != null) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { binding = false; notice = ""; return true; }
-            if (keyCode == GLFW.GLFW_KEY_DELETE) { config.get(selected).key = -1; binding = false; notice = ""; return true; }
+        swallowChar = false;
+        if (bindTarget != null) {
+            swallowChar = true;
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { bindTarget = null; notice = ""; return true; }
+            if (keyCode == GLFW.GLFW_KEY_DELETE) { config.get(bindTarget).key = -1; bindTarget = null; notice = ""; return true; }
             if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) { notice = "Right Shift opens this menu"; return true; }
             for (Module other : modules.all())
-                if (other != selected && config.get(other).key == keyCode) { notice = "Already used by " + other.name(); return true; }
-            config.get(selected).key = keyCode;
-            binding = false; notice = "";
+                if (other != bindTarget && config.get(other).key == keyCode) { notice = "Already used by " + other.name(); return true; }
+            config.get(bindTarget).key = keyCode;
+            bindTarget = null; notice = "";
             return true;
+        }
+        if (profilesPage) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (renaming != null) renaming = null; else profilesPage = false;
+                input = ""; notice = "";
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { submitProfile(); return true; }
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!input.isEmpty()) input = input.substring(0, input.length() - 1);
+                return true;
+            }
         }
         if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); return true; }
         if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) { close(); return true; }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void close() {
+        if (!animations()) { super.close(); return; }
+        if (closingAt == 0) closingAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public void tick() {
+        if (closingAt > 0 && System.currentTimeMillis() - closingAt >= 160) super.close();
     }
 
     @Override

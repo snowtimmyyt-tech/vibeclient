@@ -35,6 +35,7 @@ public final class VibeClient implements ClientModInitializer {
     public void onInitializeClient() {
         Modules.registerAll(modules);
         try {
+            config.restore();
             config.load();
             modules.all().forEach(config::get);
             config.save();

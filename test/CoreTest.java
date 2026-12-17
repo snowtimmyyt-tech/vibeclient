@@ -35,6 +35,30 @@ public class CoreTest {
         try (var s = Files.list(f.getParent())) {
             check(s.anyMatch(p -> p.getFileName().toString().contains(".corrupt-")), "corrupt file is preserved");
         }
+        Path pf = Files.createTempDirectory("vibe-profiles").resolve("features.json");
+        var p = new ConfigManager(pf);
+        p.load(); p.get(fps).x = 0.2; p.save();
+        p.create("My PvP");
+        check(p.profile().equals("My PvP") && p.get(fps).x == 0.2, "new profile starts as a copy and becomes active");
+        p.get(fps).x = 0.7;
+        p.switchTo("Default");
+        check(p.get(fps).x == 0.2, "editing a custom profile leaves Default alone");
+        p.switchTo("My PvP");
+        var again = new ConfigManager(pf); again.restore(); again.load();
+        check(again.profile().equals("My PvP") && again.get(fps).x == 0.7, "active profile is remembered after a restart");
+        check(again.profiles().contains("My PvP"), "custom profiles are remembered after a restart");
+        check(p.problem("my pvp", null) != null, "duplicate names are refused, any case");
+        check(p.problem("pvp", null) != null, "built-in names are refused");
+        check(p.problem("../evil", null) != null && p.problem("a/b", null) != null && p.problem("", null) != null, "unsafe or empty names are refused");
+        p.rename("My PvP", "Duels");
+        check(p.profile().equals("Duels") && p.get(fps).x == 0.7 && !p.profiles().contains("My PvP"), "rename keeps the settings");
+        p.rename("Duels", "DUELS");
+        check(p.profiles().contains("DUELS") && p.get(fps).x == 0.7, "case-only rename works");
+        try { p.delete("Default"); check(false, "built-ins can't be deleted"); } catch (IllegalArgumentException e) { check(true, "built-ins can't be deleted"); }
+        p.delete("DUELS");
+        check(p.profile().equals("Default") && !p.profiles().contains("DUELS"), "deleting the active profile falls back to Default");
+        check(Files.exists(pf.resolveSibling("features-custom-duels.json.deleted")), "deleted profile is recoverable");
+
         System.out.println("\n" + (total - failed) + "/" + total + " passed");
         System.exit(failed == 0 ? 0 : 1);
     }

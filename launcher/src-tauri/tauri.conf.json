@@ -1,6 +1,6 @@
 {
   "productName": "VIBECLIENT",
-  "version": "2.9.0",
+  "version": "3.0.0",
   "identifier": "dev.vibe.client",
   "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build" },
   "app": {

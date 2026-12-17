@@ -106,7 +106,8 @@ final class Modules {
 
         add(r, "custom.theme", Category.CUSTOM, "Menu theme", "Color of this menu and the aura around it", 0, 0, true, -1, false,
                 List.of(Option.choice("theme", "Color", List.of("Violet", "Magenta", "Blue", "Green", "Red")),
-                        new Option("aura", "Menu aura", 0, 10, 1, 6), new Option("speed", "Aura speed", 0, 5, 1, 2)), null);
+                        new Option("aura", "Menu aura", 0, 10, 1, 6), new Option("speed", "Aura speed", 0, 5, 1, 2),
+                        Option.choice("anims", "Menu animations", List.of("On", "Off"))), null);
         add(r, "custom.style", Category.CUSTOM, "HUD style", "50 looks for your HUD elements", 0, 0, false, -1, false,
                 List.of(Option.choice("style", "Style", Styles.names())), null);
         add(r, "visual.sky", Category.VISUAL, "Animated sky", "20 animated skies with ambient particles", 0, 0, false, -1, false,

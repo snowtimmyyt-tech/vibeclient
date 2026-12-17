@@ -279,6 +279,64 @@ final class SelfTest {
         steps.add(() -> { check(menu.centerOf("toggle:pvp.ping") != null, "favorites tab lists it"); check(menu.centerOf("toggle:hud.fps") == null, "favorites tab hides others"); });
         steps.add(() -> click("tab:Recent"));
         steps.add(() -> { check(cfg("pvp.ping").lastUsed > 0, "recents records usage"); shot(mc, "06-recent"); });
+        // Keybind manager
+        steps.add(() -> click("tab:Keybinds"));
+        steps.add(() -> shot(mc, "02c-keybinds"));
+        steps.add(() -> { menu.search = vc.find("hud.clock").name(); });
+        steps.add(() -> {
+            click("bind:hud.clock");
+            menu.keyPressed(GLFW.GLFW_KEY_C, 0, 0);
+            check(cfg("hud.clock").key == -1, "keybind manager refuses a key already in use");
+            menu.keyPressed(GLFW.GLFW_KEY_K, 0, 0);
+            check(cfg("hud.clock").key == GLFW.GLFW_KEY_K, "keybind manager sets a key");
+            String before = menu.search;
+            menu.charTyped('k', 0);
+            check(menu.search.equals(before), "the bound key doesn't leak into the search box");
+        });
+        steps.add(() -> { click("unbind:hud.clock"); check(cfg("hud.clock").key == -1, "keybind manager clears a key"); });
+        // Profiles
+        steps.add(() -> click("tab:All"));
+        steps.add(() -> click("profile"));
+        steps.add(() -> {
+            for (char ch : "Tourney".toCharArray()) menu.charTyped(ch, 0);
+            click("profile:submit");
+            check(vc.config.profile().equals("Tourney"), "a new profile can be created from the menu");
+            try {
+                ConfigManager again = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve("vibeclient/features.json"));
+                again.restore();
+                check(again.profile().equals("Tourney"), "the active profile survives a restart");
+            } catch (Exception e) { check(false, "restore: " + e); }
+        });
+        steps.add(() -> shot(mc, "02d-profiles"));
+        steps.add(() -> click("rename:Tourney"));
+        steps.add(() -> {
+            for (char ch : "Scrims".toCharArray()) menu.charTyped(ch, 0);
+            menu.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            check(vc.config.profiles().contains("Scrims") && !vc.config.profiles().contains("Tourney"), "a profile can be renamed from the menu");
+        });
+        steps.add(() -> { click("delete:Scrims"); check(vc.config.profiles().contains("Scrims"), "delete asks for confirmation first"); });
+        steps.add(() -> {
+            click("delete:Scrims");
+            check(!vc.config.profiles().contains("Scrims"), "a profile can be deleted from the menu");
+            check(vc.config.profile().equals("Default"), "deleting the active profile returns to Default");
+        });
+        steps.add(() -> click("profiles:back"));
+        // Animations
+        steps.add(() -> {
+            menu.close();
+            check(mc.currentScreen == menu, "closing the menu plays an animation first");
+        });
+        steps.add(() -> {
+            check(mc.currentScreen == null, "the menu is gone once the animation ends");
+            cfg("custom.theme").options.put("anims", 1.0);
+            menu = new ModMenuScreen(vc.modules, vc.config);
+            mc.setScreen(menu);
+        });
+        steps.add(() -> {
+            menu.close();
+            check(mc.currentScreen == null, "with animations off the menu closes instantly");
+            cfg("custom.theme").options.remove("anims");
+        });
         steps.add(() -> {
             mc.setScreen(null);
             try {

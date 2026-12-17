@@ -32,7 +32,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
       - run: python3 versions/apply.py ${{ matrix.mc }}
       - name: Build mod
-        run: sh ./gradlew build --no-daemon
+        # Maven Central sometimes rate-limits 19 parallel jobs; one delayed retry clears it.
+        run: sh ./gradlew build --no-daemon || { sleep 120; sh ./gradlew build --no-daemon; }
       - name: Core tests
         run: |
           jar=$(find ~/.gradle/caches -name 'gson-2.10*.jar' ! -name '*sources*' | head -1)

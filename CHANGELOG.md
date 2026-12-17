@@ -1,3 +1,9 @@
+# 3.0.0
+- Keybind manager: see, set and clear every module's key in one place.
+- Profiles: create, rename and delete your own profiles.
+- Fixed: the profile you were using is now remembered after restarting Minecraft.
+- Menu animations: cards pop in, tabs slide, the menu animates closed. Can be turned off in Menu theme.
+
 # 2.9.0
 - Launcher: animated startup sequence that runs real checks (skippable).
 - Launcher: live status for Minecraft, your VIBECLIENT install and Fabric API.
