@@ -8,28 +8,145 @@ type Hit = { project_id: string; title: string; description: string; author: str
 
 const VERSIONS = ['1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.20'];
 
-function Home({ version, setVersion }: { version: string; setVersion: (v: string) => void }) {
-  const [status, setStatus] = useState('');
-  const run = (cmd: string, ok: string) => async () => {
-    setStatus('');
-    try { await invoke(cmd, { version }); setStatus(ok); } catch (e) { setStatus(String(e)); }
-  };
+type Status = { minecraft: boolean; client: boolean; fabric: boolean };
+type Update = { state: 'checking' } | { state: 'error' } | { state: 'ok'; current: string; latest: string; newer: boolean };
+
+function useStatus(version: string) {
+  const [status, setStatus] = useState<Status | null>(null);
+  useEffect(() => {
+    let stale = false;
+    setStatus(null);
+    const load = () => invoke<Status>('status', { version }).then(s => { if (!stale) setStatus(s); }).catch(() => {});
+    load();
+    const t = setInterval(load, 4000);
+    return () => { stale = true; clearInterval(t); };
+  }, [version]);
+  return status;
+}
+
+function useUpdate(): [Update, () => void] {
+  const [update, setUpdate] = useState<Update>({ state: 'checking' });
+  const check = useCallback(() => {
+    setUpdate({ state: 'checking' });
+    invoke<{ current: string; latest: string; newer: boolean }>('check_update')
+      .then(u => setUpdate({ state: 'ok', ...u }))
+      .catch(() => setUpdate({ state: 'error' }));
+  }, []);
+  useEffect(check, [check]);
+  return [update, check];
+}
+
+function updateText(u: Update) {
+  if (u.state === 'checking') return 'Checking for updates…';
+  if (u.state === 'error') return "Couldn't check for updates";
+  return u.newer ? `Version ${u.latest} is out` : `Up to date (v${u.current})`;
+}
+
+function Splash({ status, update, version, done }: { status: Status | null; update: Update; version: string; done: () => void }) {
+  const [step, setStep] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const steps: [string, boolean | null][] = [
+    ['Finding Minecraft', status ? status.minecraft : null],
+    [`VIBECLIENT for ${version}`, status ? status.client : null],
+    ['Fabric API', status ? status.fabric : null],
+    [updateText(update), update.state === 'checking' ? null : update.state === 'ok'],
+  ];
+  const waiting = step < steps.length && steps[step][1] === null;
+  useEffect(() => {
+    if (waiting) return;
+    if (step < steps.length) { const t = setTimeout(() => setStep(step + 1), 420); return () => clearTimeout(t); }
+    const t = setTimeout(() => setLeaving(true), 450);
+    return () => clearTimeout(t);
+  }, [step, waiting, steps.length]);
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(done, 500);
+    return () => clearTimeout(t);
+  }, [leaving, done]);
+  // Never trap anyone on the splash, even if a check hangs.
+  useEffect(() => { const t = setTimeout(() => setLeaving(true), 8000); return () => clearTimeout(t); }, []);
   return (
-    <div className="card">
-      <h1>VIBE<span>CLIENT</span></h1>
-      <p className="tag">YOUR GAME. YOUR VIBE.</p>
-      <button className="play" onClick={run('play', `Opening Minecraft Launcher. Pick VIBECLIENT ${version} and press Play.`)}>PLAY</button>
-      <label className="ver">Minecraft
-        <select value={version} onChange={e => { setVersion(e.target.value); setStatus(''); }}>
-          {VERSIONS.map(v => <option key={v}>{v}</option>)}
-        </select>
-        Fabric</label>
-      <div className="row">
-        <button onClick={run('open_mods', '')}>Mods folder</button>
-        <button onClick={run('open_logs', '')}>Logs folder</button>
-      </div>
-      <p className="status">{status}</p>
+    <div className={'splash' + (leaving ? ' leaving' : '')} onClick={() => setLeaving(true)}>
+      <div className="cube"><i /><i /><i /><i /></div>
+      <h1>{[...'VIBECLIENT'].map((c, i) => <b key={i} className={i > 3 ? 'pink' : ''} style={{ animationDelay: `${i * 55}ms` }}>{c}</b>)}</h1>
+      <div className="bar"><i style={{ transform: `scaleX(${step / steps.length})` }} /></div>
+      <ul>{steps.map(([label, ok], i) => (
+        <li key={i} className={i < step ? (ok ? 'ok' : 'bad') : i === step ? 'now' : ''}>{label}</li>
+      ))}</ul>
+      <small>click to skip</small>
     </div>
+  );
+}
+
+function Picker({ version, pick, close }: { version: string; pick: (v: string) => void; close: () => void }) {
+  const [query, setQuery] = useState('');
+  const [installed, setInstalled] = useState<string[] | null>(null);
+  useEffect(() => {
+    invoke<string[]>('installed_versions').then(setInstalled).catch(() => {});
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [close]);
+  const shown = VERSIONS.filter(v => v.includes(query.trim()));
+  return (
+    <div className="veil" onClick={close}>
+      <div className="picker" role="dialog" aria-label="Choose a Minecraft version" onClick={e => e.stopPropagation()}>
+        <input autoFocus placeholder="Search versions…" value={query} onChange={e => setQuery(e.target.value)} />
+        <div className="scroll">
+          {['1.21', '1.20'].map(group => {
+            const list = shown.filter(v => v === group || v.startsWith(group + '.'));
+            return list.length > 0 && <section key={group}>
+              <h3>Minecraft {group}</h3>
+              <div className="grid">{list.map(v => (
+                <button key={v} className={v === version ? 'on' : ''} onClick={() => { pick(v); close(); }}>
+                  {v}{installed && <small className={installed.includes(v) ? 'yes' : ''}>{installed.includes(v) ? 'installed' : 'not installed'}</small>}
+                </button>
+              ))}</div>
+            </section>;
+          })}
+          {shown.length === 0 && <p className="none">No supported version matches that.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Home({ version, setVersion, status, update, recheck }: { version: string; setVersion: (v: string) => void; status: Status | null; update: Update; recheck: () => void }) {
+  const [message, setMessage] = useState('');
+  const [picking, setPicking] = useState(false);
+  const close = useCallback(() => setPicking(false), []);
+  const run = (cmd: string, ok: string) => async () => {
+    setMessage('');
+    try { await invoke(cmd, { version }); setMessage(ok); } catch (e) { setMessage(String(e)); }
+  };
+  const light = (label: string, ok: boolean | undefined) => (
+    <span className={'light ' + (ok === undefined ? 'wait' : ok ? 'ok' : 'bad')}><i />{label}</span>
+  );
+  return (
+    <>
+      <div className="card">
+        <h1>VIBE<span>CLIENT</span></h1>
+        <p className="tag">YOUR GAME. YOUR VIBE.</p>
+        <button className="play" onClick={run('play', `Opening Minecraft Launcher. Pick VIBECLIENT ${version} and press Play.`)}>PLAY</button>
+        <button className="ver" onClick={() => setPicking(true)}>Minecraft {version} · Fabric <span>change</span></button>
+        <div className="lights">
+          {light('Minecraft', status?.minecraft)}
+          {light('VIBECLIENT', status?.client)}
+          {light('Fabric API', status?.fabric)}
+        </div>
+        <div className="row">
+          <button onClick={run('open_mods', '')}>Mods folder</button>
+          <button onClick={run('open_logs', '')}>Logs folder</button>
+        </div>
+        <p className="status">{message}</p>
+        <div className={'update' + (update.state === 'ok' && update.newer ? ' new' : '')}>
+          <span>{updateText(update)}</span>
+          {update.state === 'ok' && update.newer && <button onClick={() => invoke('open_download').catch(e => setMessage(String(e)))}>Download</button>}
+          {update.state === 'error' && <button onClick={recheck}>Try again</button>}
+        </div>
+      </div>
+      {picking && <Picker version={version} pick={v => { setVersion(v); setMessage(''); }} close={close} />}
+    </>
   );
 }
 
@@ -131,14 +248,19 @@ function App() {
     setVersionState(v);
     try { localStorage.setItem('version', v); } catch {}
   };
+  const status = useStatus(version);
+  const [update, recheck] = useUpdate();
+  const [splash, setSplash] = useState(true);
+  const endSplash = useCallback(() => setSplash(false), []);
   return (
     <main>
       <Scene />
+      {splash && <Splash status={status} update={update} version={version} done={endSplash} />}
       <nav>
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>Home</button>
         <button className={tab === 'mods' ? 'on' : ''} onClick={() => setTab('mods')}>Mods</button>
       </nav>
-      {tab === 'home' ? <Home version={version} setVersion={setVersion} /> : <Mods key={version} version={version} />}
+      {tab === 'home' ? <Home version={version} setVersion={setVersion} status={status} update={update} recheck={recheck} /> : <Mods key={version} version={version} />}
     </main>
   );
 }

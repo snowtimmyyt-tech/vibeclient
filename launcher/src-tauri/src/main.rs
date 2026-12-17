@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod mods;
+mod status;
 use serde_json::Value;
 use std::{env, fs, path::PathBuf, process::Command};
 
@@ -102,9 +103,27 @@ fn search_mods(version: String, query: String) -> Result<Value, String> { game_d
 #[tauri::command(async)]
 fn install_mod(version: String, project: String) -> Result<Vec<String>, String> { mods::install(&mods_dir(&version)?, &version, &project) }
 
+#[tauri::command(async)]
+fn status(version: String) -> Result<Value, String> {
+    Ok(status::check(&appdata()?.join(".minecraft"), &game_dir(&version)?))
+}
+
+#[tauri::command(async)]
+fn installed_versions() -> Vec<&'static str> {
+    VERSIONS.iter().copied().filter(|v| game_dir(v).map(|d| status::has_client(&d.join("mods"))).unwrap_or(false)).collect()
+}
+
+#[tauri::command(async)]
+fn check_update() -> Result<Value, String> { status::check_update(env!("CARGO_PKG_VERSION")) }
+
+#[tauri::command]
+fn open_download() -> Result<(), String> {
+    Command::new("explorer").arg(status::DOWNLOAD).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![play, open_mods, open_logs, list_mods, toggle_mod, remove_mod, search_mods, install_mod])
+        .invoke_handler(tauri::generate_handler![play, open_mods, open_logs, list_mods, toggle_mod, remove_mod, search_mods, install_mod, status, installed_versions, check_update, open_download])
         .run(tauri::generate_context!())
         .expect("failed to start VIBECLIENT");
 }

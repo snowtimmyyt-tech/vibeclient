@@ -1,3 +1,9 @@
+# 2.9.0
+- Launcher: animated startup sequence that runs real checks (skippable).
+- Launcher: live status for Minecraft, your VIBECLIENT install and Fabric API.
+- Launcher: tells you when a new VIBECLIENT version is out.
+- Launcher: new version picker with search and installed badges.
+
 # 2.8.0
 - Glass look for the in-game menu
 # 2.7.0

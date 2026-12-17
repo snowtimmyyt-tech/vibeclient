@@ -18,7 +18,7 @@ main { position: relative; height: 100vh; display: flex; flex-direction: column;
 @keyframes rise { to { transform: translateY(-560px) rotate(180deg); opacity: 0 } }
 
 /* pixel panels and buttons */
-.card { width: 430px; padding: 26px 32px 14px; text-align: center; background: #0b0613d9;
+.card { width: 430px; padding: 18px 32px 8px; text-align: center; background: #0b0613d9;
   border: 3px solid #000; box-shadow: inset 3px 3px 0 #ffffff17, inset -3px -3px 0 #0008, 0 0 0 2px #a855f766, 0 0 50px #a855f755; animation: glow 4s ease-in-out infinite }
 @keyframes glow { 50% { box-shadow: inset 3px 3px 0 #ffffff17, inset -3px -3px 0 #0008, 0 0 0 2px #e879f9aa, 0 0 75px #d946ef77 } }
 h1 { font-size: 46px; letter-spacing: 4px; font-weight: 900; text-shadow: 4px 4px 0 #3b0764 }
@@ -30,12 +30,59 @@ button { cursor: pointer; border: 3px solid #000; border-radius: 0; background: 
 button:hover:not(:disabled) { filter: brightness(1.25) }
 button:active:not(:disabled) { box-shadow: inset -3px -3px 0 #ffffff1c, inset 3px 3px 0 #00000066 }
 button:disabled { opacity: .5; cursor: default }
-.play { margin-top: 24px; width: 100%; padding: 15px; font-size: 22px; font-weight: 800; letter-spacing: 8px; background: linear-gradient(#a855f7, #c026d3) }
-.ver { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 16px; font-size: 12px; color: #c4b5fd }
-select { padding: 7px 10px; font-size: 13px; background: #1a0d2e; border: 3px solid #000; box-shadow: inset 2px 2px 0 #0008; outline: none; cursor: pointer }
-.row { display: flex; gap: 10px; margin-top: 18px }
+.play { margin-top: 16px; width: 100%; padding: 13px; font-size: 22px; font-weight: 800; letter-spacing: 8px; background: linear-gradient(#a855f7, #c026d3) }
+.ver { width: 100%; margin-top: 12px; padding: 9px; font-size: 12px; background: #1a0d2e }
+.ver span { margin-left: 8px; color: #f0abfc; text-decoration: underline }
+.lights { display: flex; justify-content: center; gap: 12px; margin-top: 14px; font-size: 10px; color: #c4b5fd }
+.light { display: flex; align-items: center; gap: 6px }
+.light i { width: 8px; height: 8px; background: #71717a; transition: background .3s, box-shadow .3s }
+.light.ok i { background: #4ade80; box-shadow: 0 0 9px #4ade80; animation: pulse 2s ease-in-out infinite }
+.light.bad i { background: #fb7185; box-shadow: 0 0 9px #fb7185 }
+.light.wait i { animation: pulse .8s ease-in-out infinite }
+@keyframes pulse { 50% { opacity: .35 } }
+.update { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 28px; font-size: 10px; color: #a78bcb }
+.update.new { color: #f0abfc }
+.update button { padding: 5px 10px; font-size: 10px }
+.update.new button { background: linear-gradient(#a855f7, #c026d3) }
+
+.veil { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #05010bb8; animation: fade .2s both }
+@keyframes fade { from { opacity: 0 } }
+.picker { width: 560px; max-height: 440px; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #0b0613f2; border: 3px solid #000; box-shadow: 0 0 0 2px #a855f766, 0 0 60px #a855f766; animation: pop .25s cubic-bezier(.2,1.3,.4,1) both }
+@keyframes pop { from { opacity: 0; transform: scale(.94) translateY(10px) } }
+.picker .scroll { overflow-y: auto; display: grid; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--violet) transparent }
+.picker h3 { font-size: 11px; letter-spacing: 3px; color: #c4b5fd; margin-bottom: 7px }
+.picker .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 2px }
+.picker .grid button { display: grid; gap: 3px; padding: 9px 4px; font-size: 13px }
+.picker .grid button.on { background: linear-gradient(#a855f7, #c026d3) }
+.picker .grid small { font-size: 8px; color: #a1a1aa }
+.picker .grid small.yes { color: #86efac }
+.none { font-size: 12px; color: #c4b5fd; text-align: center; padding: 20px }
+
+.splash { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #3b0d5c, #07020f 70%); transition: opacity .5s ease, transform .5s ease }
+.splash.leaving { opacity: 0; transform: scale(1.06); pointer-events: none }
+.cube { display: grid; grid-template-columns: repeat(2, 30px); gap: 6px; animation: spin 2.4s cubic-bezier(.6,0,.3,1) infinite }
+.cube i { height: 30px; background: linear-gradient(#a855f7, #c026d3); border: 3px solid #000; box-shadow: inset 3px 3px 0 #ffffff33, 0 0 22px #d946ef99; animation: block .6s cubic-bezier(.2,1.4,.4,1) both }
+.cube i:nth-child(2) { animation-delay: .1s } .cube i:nth-child(3) { animation-delay: .3s } .cube i:nth-child(4) { animation-delay: .2s }
+@keyframes block { from { opacity: 0; transform: translateY(-60px) scale(.4) } }
+@keyframes spin { 0%, 25% { transform: rotate(0) } 75%, 100% { transform: rotate(180deg) } }
+.splash h1 { display: flex; font-size: 40px }
+.splash h1 b { animation: letter .5s cubic-bezier(.2,1.4,.4,1) both }
+.splash h1 b.pink { color: var(--accent); text-shadow: 4px 4px 0 #701a75 }
+@keyframes letter { from { opacity: 0; transform: translateY(18px) } }
+.bar { width: 280px; height: 14px; padding: 3px; background: #05010b; border: 3px solid #000; box-shadow: 0 0 0 2px #a855f755 }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #e879f9); transform-origin: left; transition: transform .4s ease }
+.splash ul { list-style: none; padding: 0; display: grid; gap: 7px; width: 280px; font-size: 11px }
+.splash li { color: #ffffff38; transition: color .3s }
+.splash li::before { content: '·'; display: inline-block; width: 22px }
+.splash li.now { color: #e9d5ff } .splash li.now::before { content: '>'; animation: pulse .7s infinite }
+.splash li.ok { color: #86efac } .splash li.ok::before { content: '✓' }
+.splash li.bad { color: #fda4af } .splash li.bad::before { content: '!' }
+.splash small { font-size: 9px; letter-spacing: 3px; color: #ffffff40 }
+
+.row { display: flex; gap: 10px; margin-top: 14px }
 .row button { flex: 1; padding: 10px; font-size: 12px }
-.status { min-height: 34px; padding-top: 12px; font-size: 11px; color: #f0abfc }
+.status { min-height: 26px; padding-top: 8px; font-size: 11px; color: #f0abfc }
 
 nav, .seg { display: flex; gap: 6px }
 nav button, .seg button { padding: 8px 26px; font-size: 13px }
